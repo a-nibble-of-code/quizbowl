@@ -741,9 +741,9 @@
 
   <!-- Firebase Optional Multiplayer Sync -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, updateDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+   import { getFirestore } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+   import { getAuth } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
     let activeAppId = typeof __app_id !== 'undefined' ? __app_id : 'family-quiz-bowl-app';
     let db = null;
@@ -840,14 +840,16 @@
           if (params.has('aid')) activeAppId = params.get('aid');
         }
 
-        if (!fbConfigRaw) {
-          statusEl.innerHTML = `<i class="fa-solid fa-network-wired text-teal-400"></i> Local Sync Ready (Same-Browser / Split-Screen Mode)`;
-          setupLocalSync();
-          return;
-        }
+       const firebaseConfig = {
+        apiKey: "AIzaSyDIWUnv8If0Omx_gqfPgJrRL-wHyVvuMzk",
+        authDomain: "family-quiz-bowl.firebaseapp.com",
+        projectId: "family-quiz-bowl",
+       storageBucket: "family-quiz-bowl.firebasestorage.app",
+       messagingSenderId: "72774617423",
+       appId: "1:72774617423:web:6130fd40d63c05a1245d3a"
+       };
 
-        const firebaseConfig = typeof fbConfigRaw === 'string' ? JSON.parse(fbConfigRaw) : fbConfigRaw;
-        const app = initializeApp(firebaseConfig);
+      const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
         auth = getAuth(app);
 
