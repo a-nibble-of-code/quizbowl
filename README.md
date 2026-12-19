@@ -154,7 +154,3 @@ While hosting a question card:
 * **Tweak wrong-answer penalties:** Change `Math.round(activeTile.pts * 0.5)` inside `scoreTeam()` and `openQuestionModalUI()`.
 
 * **Add custom team icons or colors:** Update the `TEAM_EMOJIS` and `TEAM_COLORS` arrays.
-
-## 📄 License
-
-This project is open for personal and family use. 
