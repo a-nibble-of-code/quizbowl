@@ -1,0 +1,3087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Quiz Bowl Game Show</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka (Display) & Inter (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #090d24 65%, #050714 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .text-glow-gold {
+      text-shadow: 0 0 24px rgba(251, 191, 36, 0.55);
+    }
+
+    .editable-header-text {
+      cursor: text;
+      border-radius: 0.5rem;
+      padding: 0 4px;
+      transition: background 0.15s ease, outline 0.15s ease;
+    }
+    .editable-header-text:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .editable-header-text:focus {
+      outline: 2px solid #2dd4bf;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseFire {
+      0%, 100% { box-shadow: 0 0 12px rgba(249, 115, 22, 0.45); }
+      50% { box-shadow: 0 0 26px rgba(245, 158, 11, 0.9); }
+    }
+    .streak-glow {
+      animation: pulseFire 1.5s infinite ease-in-out;
+    }
+
+    @keyframes countdownPop {
+      0% { transform: scale(0.3); opacity: 0; }
+      45% { transform: scale(1.15); opacity: 1; }
+      80% { transform: scale(1.0); opacity: 1; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    .animate-countdown-pop {
+      animation: countdownPop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: screenShake 0.4s ease;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; }
+      100% { transform: translate(-50%, -70px) scale(1.25); opacity: 0; }
+    }
+    .floating-score {
+      position: fixed;
+      z-index: 120;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 2rem;
+      pointer-events: none;
+      animation: floatUp 1.1s ease-out forwards;
+      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .tile-btn {
+      background: linear-gradient(180deg, #24306e 0%, #151c48 100%);
+      border: 2px solid rgba(129, 140, 248, 0.35);
+      box-shadow: 0 6px 0 #0b0f2c, 0 10px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
+    }
+    .tile-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, #2d3b85 0%, #1a2359 100%);
+      box-shadow: 0 8px 0 #0b0f2c, 0 14px 26px rgba(251, 191, 36, 0.2);
+    }
+    .tile-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #0b0f2c;
+    }
+    .tile-btn:disabled {
+      background: #0d122d;
+      border-color: rgba(51, 65, 85, 0.35);
+      box-shadow: none;
+      color: #475569;
+      cursor: not-allowed;
+    }
+
+    .buzzer-btn {
+      box-shadow: 0 12px 0 #881337, 0 20px 35px rgba(244, 63, 94, 0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .buzzer-btn:active:not(:disabled) {
+      transform: translateY(8px);
+      box-shadow: 0 4px 0 #881337, 0 8px 18px rgba(244, 63, 94, 0.35);
+    }
+    .buzzer-btn:disabled {
+      box-shadow: 0 4px 0 #1e293b;
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    #wrongFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      box-shadow: inset 0 0 0 0 rgba(244, 63, 94, 0);
+      transition: box-shadow 0.15s ease;
+    }
+    #wrongFlash.active {
+      box-shadow: inset 0 0 80px 24px rgba(244, 63, 94, 0.65);
+    }
+
+    @keyframes toastIn {
+      0% { transform: translate(-50%, 16px); opacity: 0; }
+      100% { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-animate {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+
+    /* Prevent horizontal overflow from grid text */
+    .grid > * {
+      min-width: 0;
+    }
+
+    /* Nicer scrollbars for modals and leaderboards */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.5);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between min-h-screen select-none">
+
+  <!-- Visual FX Overlays -->
+  <canvas id="confettiCanvas"></canvas>
+  <div id="wrongFlash"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. LAUNCHER SCREEN                                                    -->
+  <!-- ===================================================================== -->
+  <div id="launcherScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[radial-gradient(circle_at_top,#1e1b4b_0%,#090d24_70%,#050714_100%)] overflow-y-auto">
+    <div class="w-full max-w-4xl mx-auto flex flex-col items-center text-center animate-pop-in my-auto">
+      <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-2xl shadow-amber-500/30 mb-4">
+        <i class="fa-solid fa-trophy text-slate-950 text-4xl"></i>
+      </div>
+      <h1 class="font-display text-4xl sm:text-6xl font-bold text-white tracking-wide mb-2">
+        FAMILY QUIZ BOWL
+      </h1>
+      <p class="text-teal-300 font-semibold uppercase tracking-widest text-xs sm:text-sm mb-8">
+        Elementary Edition • TV Host + Phone Buzzers
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 w-full text-left">
+        <!-- HOST CARD -->
+        <div class="rounded-3xl bg-gradient-to-b from-[#1a2252] to-[#0f1538] border-2 border-amber-400/60 p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-xs uppercase mb-4">
+              <i class="fa-solid fa-tv"></i> For the Living Room TV
+            </div>
+            <h2 class="font-display text-3xl font-bold text-white mb-2">Host a Game</h2>
+            <p class="text-indigo-200 text-sm sm:text-base mb-6">
+              Launch the game-show board on your TV with a 6-character code. Works seamlessly both in-room (single screen) and with live phones!
+            </p>
+          </div>
+          <div class="space-y-2.5">
+            <button onclick="hostNewGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-xl shadow-lg shadow-amber-500/25 transition active:scale-95 flex items-center justify-center gap-2">
+              <i class="fa-solid fa-play"></i> Host Game (TV Screen)
+            </button>
+          </div>
+        </div>
+
+        <!-- PLAYER JOIN CARD -->
+        <div class="rounded-3xl bg-gradient-to-b from-[#1a2252] to-[#0f1538] border-2 border-teal-400/60 p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 font-bold text-xs uppercase mb-4">
+              <i class="fa-solid fa-mobile-screen"></i> For Phones &amp; Tablets
+            </div>
+            <h2 class="font-display text-3xl font-bold text-white mb-4">Join as a Team</h2>
+
+            <div class="space-y-3 mb-5">
+              <div>
+                <label class="block text-xs font-bold uppercase text-indigo-300 mb-1">Room Code</label>
+                <input id="joinCodeInput" type="text" maxlength="6" placeholder="e.g. QUIZ42" oninput="this.value = this.value.toUpperCase()" onkeydown="if(event.key==='Enter') document.getElementById('joinTeamNameInput').focus()" class="w-full bg-[#080b1f] border-2 border-indigo-600/70 focus:border-teal-400 rounded-xl px-4 py-2.5 text-white font-display font-bold text-xl uppercase tracking-widest text-center focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-indigo-300 mb-1">Team Name</label>
+                <input id="joinTeamNameInput" type="text" maxlength="20" placeholder="e.g. Team Rocket" onkeydown="if(event.key==='Enter') joinGameAsTeam()" class="w-full bg-[#080b1f] border-2 border-indigo-600/70 focus:border-teal-400 rounded-xl px-4 py-2.5 text-white font-bold text-base focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-indigo-300 mb-1">Pick Emoji &amp; Color</label>
+                <div class="flex flex-wrap gap-2 mb-2" id="emojiPicker"></div>
+                <div class="flex flex-wrap gap-2" id="colorPicker"></div>
+              </div>
+            </div>
+            <p id="joinErrorMsg" class="hidden text-xs font-bold text-rose-300 bg-rose-950/80 border border-rose-500/50 rounded-lg px-3 py-2 mb-3"></p>
+          </div>
+          <button onclick="joinGameAsTeam()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-teal-400 to-emerald-500 hover:from-teal-300 hover:to-emerald-400 text-slate-950 font-display font-bold text-xl shadow-lg shadow-teal-500/25 transition active:scale-95 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i> Join Lobby
+          </button>
+        </div>
+      </div>
+
+      <p id="connectionStatusText" class="mt-6 text-xs font-semibold text-indigo-300 flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-amber-400"></i> Ready to play!
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. HOST LOBBY OVERLAY                                                 -->
+  <!-- ===================================================================== -->
+  <div id="hostLobbyOverlay" class="fixed inset-0 z-40 hidden flex-col items-center justify-center p-6 bg-[radial-gradient(circle_at_top,#1e1b4b_0%,#090d24_70%,#050714_100%)] overflow-y-auto">
+    <div class="w-full max-w-5xl text-center animate-pop-in">
+      <p class="text-teal-300 font-display font-bold uppercase tracking-widest text-sm sm:text-base mb-2">
+        Join on your phone or tablet — or play right on the TV!
+      </p>
+      <div class="inline-flex flex-col sm:flex-row items-center gap-4 bg-[#12183d] border-2 border-amber-400/70 rounded-3xl px-8 py-5 shadow-2xl mb-6">
+        <div>
+          <span class="block text-xs font-bold uppercase tracking-widest text-indigo-300">Room Code</span>
+          <span id="hostLobbyCode" class="font-display text-5xl sm:text-7xl font-bold text-amber-400 tracking-[0.2em] text-glow-gold">------</span>
+        </div>
+        <button onclick="copyPlayerLink()" class="px-5 py-3 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm sm:text-base transition active:scale-95 flex items-center gap-2 shadow-lg">
+          <i class="fa-solid fa-link"></i> <span id="copyLinkBtnText">Copy Player Link</span>
+        </button>
+      </div>
+
+      <div class="mb-8">
+        <p class="text-indigo-200 font-bold text-sm uppercase tracking-wider mb-3">
+          Teams in Lobby (<span id="lobbyTeamCount">0</span>)
+        </p>
+        <div id="hostLobbyTeamsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 min-h-[110px]">
+          <div class="col-span-full flex items-center justify-center text-indigo-400 font-semibold italic py-6 border-2 border-dashed border-indigo-700/60 rounded-2xl">
+            Waiting for teams to join — or click Start Game to use default TV teams!
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button onclick="returnToLauncher()" class="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-base transition">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Exit Lobby
+        </button>
+        <button onclick="hostStartGame()" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-2xl shadow-xl shadow-amber-500/30 transition active:scale-95 flex items-center gap-2">
+          <i class="fa-solid fa-rocket"></i> Start Game
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. 3-2-1-GO COUNTDOWN OVERLAY                                         -->
+  <!-- ===================================================================== -->
+  <div id="countdownOverlay" class="fixed inset-0 z-[75] hidden items-center justify-center bg-[#040614]/95 backdrop-blur-lg">
+    <div class="text-center">
+      <p id="countdownCategoryText" class="font-display text-2xl sm:text-4xl font-bold text-teal-300 uppercase tracking-widest mb-4"></p>
+      <div id="countdownNumber" class="font-display text-[8rem] sm:text-[13rem] font-bold text-amber-400 text-glow-gold leading-none animate-countdown-pop">3</div>
+    </div>
+  </div>
+
+      <div class="rounded-2xl bg-[#12183d] border-l-4 border-teal-400 p-3 sm:p-4 shadow-lg flex items-center justify-between gap-3" id="playerIdentityCard">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="playerEmojiBadge" class="w-12 h-12 rounded-xl bg-indigo-950 border border-white/15 flex items-center justify-center text-2xl shrink-0">🚀</div>
+          <div class="min-w-0">
+            <h2 id="playerTeamName" class="font-display text-lg sm:text-xl font-bold text-white truncate leading-tight">Team Name</h2>
+            <p class="text-xs text-teal-300 font-bold uppercase tracking-wider flex items-center gap-2">
+              <span>Room: <span id="playerRoomCode">------</span></span>
+              <button onclick="returnToLauncher()" title="Leave room" class="text-indigo-300 hover:text-rose-400 transition">
+                <i class="fa-solid fa-right-from-bracket"></i>
+              </button>
+            </p>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div id="playerScoreDisplay" class="font-display text-2xl sm:text-3xl font-bold text-amber-400 leading-none">0</div>
+          <div id="playerRankDisplay" class="text-xs font-bold text-indigo-300 mt-0.5">Rank #1</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 mt-2 text-center">
+        <div class="bg-[#12183d]/90 rounded-xl py-2 px-1 border border-indigo-800/60">
+          <div id="statAccuracy" class="font-display font-bold text-sm sm:text-base text-white">0%</div>
+          <div class="text-[10px] font-bold uppercase text-indigo-300">Accuracy</div>
+        </div>
+        <div class="bg-[#12183d]/90 rounded-xl py-2 px-1 border border-indigo-800/60">
+          <div id="statCorrect" class="font-display font-bold text-sm sm:text-base text-teal-300">0</div>
+          <div class="text-[10px] font-bold uppercase text-indigo-300">Correct</div>
+        </div>
+        <div class="bg-[#12183d]/90 rounded-xl py-2 px-1 border border-indigo-800/60">
+          <div id="statWrong" class="font-display font-bold text-sm sm:text-base text-rose-400">0</div>
+          <div class="text-[10px] font-bold uppercase text-indigo-300">Wrong</div>
+        </div>
+        <div class="bg-[#12183d]/90 rounded-xl py-2 px-1 border border-indigo-800/60">
+          <div id="statStreak" class="font-display font-bold text-sm sm:text-base text-amber-300">0</div>
+          <div class="text-[10px] font-bold uppercase text-indigo-300">Streak</div>
+        </div>
+      </div>
+
+      <div id="playerActivityBanner" class="mt-2.5 rounded-xl bg-indigo-950/90 border border-indigo-500/50 px-3 py-2 text-center text-xs sm:text-sm font-bold text-amber-300">
+        Waiting for Host to start...
+      </div>
+    </header>
+
+    <main class="w-full max-w-2xl mx-auto flex-grow flex flex-col justify-center my-4">
+      <div id="playerLobbyState" class="text-center rounded-3xl bg-[#12183d]/80 border border-indigo-700/60 p-6">
+        <i class="fa-solid fa-hourglass-half text-4xl text-amber-400 mb-3"></i>
+        <h3 class="font-display text-2xl font-bold text-white mb-1">You're In!</h3>
+        <p class="text-indigo-200 text-sm mb-4">Look up at the TV and wait for the host to start the game.</p>
+        <div id="playerLobbyTeamsList" class="flex flex-wrap justify-center gap-2"></div>
+      </div>
+
+      <div id="playerPickerState" class="hidden flex-col">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 font-display font-bold text-xs sm:text-sm uppercase animate-bounce">
+            <i class="fa-solid fa-hand-pointer"></i> Your Turn! Pick a Tile
+          </span>
+          <span id="playerTilesLeftBadge" class="px-2.5 py-1 rounded-full bg-indigo-950 border border-indigo-600/60 text-indigo-200 text-xs font-bold">25 left</span>
+        </div>
+        <div id="playerMiniBoard" class="grid grid-cols-5 gap-1.5 sm:gap-2 w-full"></div>
+      </div>
+
+      <div id="playerWaitingTurnState" class="hidden text-center rounded-3xl bg-[#12183d]/80 border border-indigo-700/60 p-8">
+        <i id="waitingTurnIcon" class="fa-solid fa-eye text-4xl text-teal-400 mb-3"></i>
+        <h3 id="waitingTurnTitle" class="font-display text-2xl font-bold text-white mb-1">Another team is picking...</h3>
+        <p id="waitingTurnSubtitle" class="text-indigo-300 text-sm">Get your finger ready to buzz in!</p>
+      </div>
+
+      <div id="playerBuzzerState" class="hidden flex-col items-center gap-3 sm:gap-4">
+        <div class="w-full rounded-2xl bg-[#161c46] border border-indigo-500/50 p-4 text-center">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="playerQMeta" class="text-xs font-bold uppercase tracking-wider text-teal-300">Category • 100 pts</span>
+            <span id="playerTimerDisplay" class="font-display font-bold text-base text-white px-2.5 py-0.5 rounded-lg bg-[#080b1f] border border-indigo-700/70">--s</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden mb-3">
+            <div id="playerTimerBar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 100%"></div>
+          </div>
+          <p id="playerQText" class="font-display text-xl sm:text-2xl font-bold text-white leading-snug">Question loads here...</p>
+        </div>
+
+        <button id="playerBuzzBtn" onclick="playerPressBuzzer()" class="buzzer-btn w-full py-12 sm:py-16 rounded-3xl bg-gradient-to-b from-rose-500 to-rose-700 border-4 border-rose-300/60 text-white font-display text-4xl sm:text-5xl font-bold uppercase tracking-wider flex flex-col items-center justify-center gap-2">
+          <i id="playerBuzzBtnIcon" class="fa-solid fa-bell text-5xl"></i>
+          <span id="playerBuzzBtnText">BUZZ IN!</span>
+        </button>
+
+        <p id="playerBuzzStatus" class="text-sm font-bold text-indigo-200 text-center min-h-[24px]"></p>
+      </div>
+    </main>
+
+    <footer class="w-full max-w-2xl mx-auto">
+      <div class="rounded-2xl bg-[#080b1f]/90 border border-indigo-800/70 p-3">
+        <p class="text-[10px] font-bold uppercase tracking-widest text-indigo-300 mb-2">Live Leaderboard</p>
+        <div id="playerMiniLeaderboard" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. HOST TV VIEW                                                       -->
+  <!-- ===================================================================== -->
+  <header id="hostHeader" class="hidden w-full px-4 sm:px-8 py-3.5 flex-wrap items-center justify-between gap-3 border-b border-indigo-900/60 bg-[#080b1f]/90 backdrop-blur-md sticky top-0 z-20">
+      <button onclick="copyPlayerLink()" id="hostHeaderCodePill" title="Click to copy player join link" class="flex items-center gap-1.5 ml-1 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 font-display font-bold text-xs sm:text-sm transition active:scale-95">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-[10px] uppercase text-indigo-200 font-sans">Code:</span>
+        <span id="hostHeaderCode">------</span>
+        <i class="fa-regular fa-copy text-xs text-teal-300 ml-0.5"></i>
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Round Switcher -->
+      <div class="flex items-center bg-[#12183d] border border-indigo-700/70 rounded-xl p-1">
+        <button id="roundBtn1" onclick="switchRound(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950">R1</button>
+        <button id="roundBtn2" onclick="switchRound(2)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-indigo-200 hover:text-white">R2 (2×)</button>
+        <button id="roundBtnFinal" onclick="switchRound('final')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-indigo-200 hover:text-white"><i class="fa-solid fa-star text-amber-400 mr-1"></i>Final</button>
+      </div>
+
+      <button onclick="shuffleBoardQuestions()" title="Deal fresh questions for the current round" class="px-3 py-2 rounded-xl bg-indigo-900/80 hover:bg-indigo-800 border border-indigo-600/60 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+        <i class="fa-solid fa-shuffle text-teal-300"></i> <span class="hidden sm:inline">Shuffle</span>
+      </button>
+
+      <button onclick="openManageQuestions()" title="Add or delete custom questions" class="px-3 py-2 rounded-xl bg-indigo-900/80 hover:bg-indigo-800 border border-indigo-600/60 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+        <i class="fa-solid fa-pen-to-square text-amber-300"></i> <span class="hidden sm:inline">Edit Qs</span>
+      </button>
+
+      <button onclick="toggleMute()" id="muteBtn" title="Toggle sound effects" class="px-3 py-2 rounded-xl bg-indigo-900/80 hover:bg-indigo-800 border border-indigo-600/60 text-white text-xs sm:text-sm font-bold transition">
+        <i id="muteBtnIcon" class="fa-solid fa-volume-high text-teal-300"></i>
+      </button>
+
+      <button onclick="promptEndGame()" class="px-3.5 py-2 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-600/60 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+        <i class="fa-solid fa-trophy text-amber-300"></i> <span class="hidden sm:inline">End Game</span>
+      </button>
+
+      <button onclick="returnToLauncher()" title="Main menu" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition">
+        <i class="fa-solid fa-house"></i>
+      </button>
+    </div>
+  </header>
+
+  <main id="hostMain" class="hidden flex-grow w-full max-w-[1500px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex-col justify-center">
+    <div id="hostTurnBanner" class="mb-4 rounded-2xl bg-indigo-950/90 border border-indigo-500/60 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i class="fa-solid fa-bullhorn text-amber-400 shrink-0"></i>
+        <span id="hostTurnText" class="font-display font-bold text-base sm:text-xl text-white truncate">Click any tile to start!</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="tilesLeftBadge" class="px-2.5 py-1 rounded-lg bg-[#080b1f] border border-indigo-600/60 text-teal-300 text-xs font-bold">25 tiles left</span>
+        <button onclick="rotateTurnManual()" id="nextTurnBtn" title="Pass picker turn to next team" class="px-2.5 py-1 rounded-lg bg-indigo-800 hover:bg-indigo-700 border border-indigo-500/50 text-white text-xs font-bold transition flex items-center gap-1">
+          <i class="fa-solid fa-forward-step"></i> Next Turn
+        </button>
+      </div>
+    </div>
+
+    <div id="quizBoard" class="grid grid-cols-5 gap-2 sm:gap-4 w-full"></div>
+  </main>
+
+  <footer id="hostFooter" class="hidden w-full bg-[#080b1f]/95 border-t-2 border-indigo-800/70 px-3 sm:px-8 py-3 sm:py-4 backdrop-blur-md sticky bottom-0 z-20">
+    <div class="max-w-[1500px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div id="scoreboardContainer" class="flex flex-wrap items-center gap-3 flex-grow"></div>
+      <button onclick="addLocalTeam()" class="px-4 py-2.5 rounded-xl bg-indigo-900 hover:bg-indigo-800 border border-indigo-600/70 text-teal-300 font-bold text-xs sm:text-sm transition shrink-0">
+        <i class="fa-solid fa-plus mr-1"></i> Add Team
+      </button>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 6. QUESTION MODAL                                                     -->
+  <!-- ===================================================================== -->
+  <div id="questionModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-[#040614]/90 backdrop-blur-md overflow-y-auto">
+    <div class="w-full max-w-4xl rounded-3xl bg-gradient-to-b from-[#1a2252] to-[#0f1538] border-2 border-amber-400/70 shadow-2xl overflow-hidden animate-pop-in my-auto">
+      <!-- Top Bar -->
+      <div class="px-5 sm:px-8 py-4 bg-[#0b102c] border-b border-indigo-800/70 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="modalCategoryBadge" class="px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/50 text-teal-300 font-bold text-xs sm:text-sm uppercase tracking-wider">Category</span>
+          <span id="modalPointsBadge" class="font-display text-2xl sm:text-3xl font-bold text-amber-400">100 pts</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="timerDisplay" class="font-display text-2xl sm:text-3xl font-bold text-white min-w-[54px] text-center">25s</span>
+          <button onclick="toggleTimer()" id="timerToggleBtn" class="px-3 py-1.5 rounded-lg bg-indigo-800 hover:bg-indigo-700 text-white text-xs font-bold transition">
+            Pause
+          </button>
+          <button onclick="resetTimer()" title="Reset question timer" class="w-9 h-9 rounded-lg bg-indigo-900 hover:bg-indigo-800 text-teal-300 flex items-center justify-center transition">
+            <i class="fa-solid fa-rotate-left text-xs"></i>
+          </button>
+          <button onclick="closeQuestionModal(false)" title="Close card and keep tile available" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Urgency Progress Bar -->
+      <div class="w-full h-2.5 bg-slate-900 overflow-hidden">
+        <div id="timerProgressBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+      </div>
+
+      <!-- Question Body -->
+      <div class="p-6 sm:p-10 text-center">
+        <p id="modalQuestionText" class="font-display text-2xl sm:text-4xl font-bold text-white leading-snug mb-6">
+          Question goes here?
+        </p>
+
+        <div id="modalAnswerBox" class="hidden rounded-2xl bg-emerald-950/70 border-2 border-emerald-400/70 p-5 mb-6 animate-pop-in">
+          <p class="text-xs font-bold uppercase tracking-widest text-emerald-300 mb-1">Correct Answer</p>
+          <p id="modalAnswerText" class="font-display text-2xl sm:text-4xl font-bold text-white"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 mb-6">
+          <button onclick="toggleAnswerReveal()" id="revealAnswerBtn" class="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-lg shadow-lg transition active:scale-95">
+            <i class="fa-solid fa-eye mr-1"></i> Reveal Answer
+          </button>
+          <button onclick="markNoTeamGotIt()" class="px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm sm:text-base transition active:scale-95">
+            <i class="fa-solid fa-ban mr-1"></i> No Team Got It
+          </button>
+        </div>
+
+        <!-- Live Buzzer Winner Banner -->
+        <div id="buzzerWinnerBanner" class="hidden w-full max-w-2xl mx-auto mb-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 p-4 flex-wrap items-center justify-between gap-3 shadow-xl animate-pop-in">
+          <div class="flex items-center gap-3">
+            <i id="buzzerWinnerIcon" class="fa-solid fa-bell text-3xl"></i>
+            <div class="text-left">
+              <p id="buzzerWinnerLabel" class="text-xs font-extrabold uppercase tracking-wider opacity-80">First to Buzz In!</p>
+              <p id="buzzerWinnerName" class="font-display text-2xl sm:text-3xl font-bold leading-none">TEAM NAME</p>
+            </div>
+          </div>
+          <div id="buzzerWinnerActions" class="flex items-center gap-2">
+            <button onclick="hostJudgeBuzzer(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-base shadow-lg">
+              <i class="fa-solid fa-check mr-1"></i> CORRECT
+            </button>
+            <button onclick="hostJudgeBuzzer(false)" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-display font-bold text-base shadow-lg">
+              <i class="fa-solid fa-xmark mr-1"></i> WRONG
+            </button>
+          </div>
+        </div>
+
+        <!-- Wrong-Buzz Lockout Notice -->
+        <div id="wrongTeamsRow" class="hidden mb-4 text-xs font-bold text-rose-300 flex-wrap items-center justify-center gap-1.5"></div>
+
+        <!-- Manual Host Scoring Buttons (always accessible via toggle for overrides / TV-only play) -->
+        <div id="manualScoringWrapper" class="border-t border-indigo-800/70 pt-4">
+          <button onclick="toggleManualScoring()" id="manualScoreToggleBtn" class="text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-teal-300 transition mb-3 inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Score Manually <span class="text-rose-300 normal-case font-semibold">(Wrong = -50% penalty, question stays open)</span></span>
+            <i id="manualScoreChevron" class="fa-solid fa-chevron-down text-[10px]"></i>
+          </button>
+          <div id="modalScoringButtons" class="flex flex-wrap items-center justify-center gap-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7. MANAGE CUSTOM QUESTIONS MODAL                                      -->
+  <!-- ===================================================================== -->
+  <div id="manageQuestionsModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-3 sm:p-6 bg-[#040614]/90 backdrop-blur-md overflow-y-auto">
+    <div class="w-full max-w-3xl rounded-3xl bg-gradient-to-b from-[#1a2252] to-[#0f1538] border-2 border-teal-400/60 shadow-2xl overflow-hidden animate-pop-in my-auto">
+      <div class="px-6 py-4 bg-[#0b102c] border-b border-indigo-800/70 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-2xl font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-amber-400"></i> Manage Custom Questions
+          </h3>
+          <p class="text-xs text-indigo-300">Built-in bank has 180+ elementary questions. Add your own family trivia here!</p>
+        </div>
+        <button onclick="closeManageQuestions()" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <div class="rounded-2xl bg-[#0b102c]/80 border border-indigo-700/60 p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-indigo-300 mb-1">Category</label>
+              <select id="customCatInput" class="w-full bg-[#12183d] border border-indigo-600 rounded-xl px-3 py-2 text-white font-semibold focus:border-teal-400 focus:outline-none">
+                <option value="Science & Space">Science &amp; Space</option>
+                <option value="Pop Culture & Fun">Pop Culture &amp; Fun</option>
+                <option value="World & Geography">World &amp; Geography</option>
+                <option value="Math & Logic">Math &amp; Logic</option>
+                <option value="Animals & Nature">Animals &amp; Nature</option>
+                <option value="Reading & History">Reading &amp; History</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-indigo-300 mb-1">Difficulty (Round 1 Points)</label>
+              <select id="customPtsInput" class="w-full bg-[#12183d] border border-indigo-600 rounded-xl px-3 py-2 text-white font-semibold focus:border-teal-400 focus:outline-none">
+                <option value="100">100 pts (Easy • 25s)</option>
+                <option value="200">200 pts (Medium-Easy • 20s)</option>
+                <option value="300">300 pts (Medium • 15s)</option>
+                <option value="400">400 pts (Hard • 12s)</option>
+                <option value="500">500 pts (Expert • 10s)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase text-indigo-300 mb-1">Question</label>
+            <input id="customQInput" type="text" maxlength="200" placeholder="e.g. What is Grandma's favorite ice cream flavor?" class="w-full bg-[#12183d] border border-indigo-600 rounded-xl px-3 py-2.5 text-white font-medium focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-indigo-300 mb-1">Answer</label>
+            <input id="customAInput" type="text" maxlength="120" placeholder="e.g. Mint Chocolate Chip" onkeydown="if(event.key==='Enter') saveCustomQuestion()" class="w-full bg-[#12183d] border border-indigo-600 rounded-xl px-3 py-2.5 text-white font-medium focus:border-teal-400 focus:outline-none" />
+          </div>
+
+          <p id="customQError" class="hidden text-xs font-bold text-rose-300 bg-rose-950/70 border border-rose-500/40 rounded-lg px-3 py-2"></p>
+
+          <button onclick="saveCustomQuestion()" class="w-full py-3 rounded-xl bg-gradient-to-r from-teal-400 to-emerald-500 hover:from-teal-300 hover:to-emerald-400 text-slate-950 font-display font-bold text-lg shadow-lg transition active:scale-95">
+            <i class="fa-solid fa-plus mr-1"></i> Save Question &amp; Deal Board
+          </button>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-2">
+            Your Saved Custom Questions (<span id="customQCount">0</span>)
+          </h4>
+          <div id="customQList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7B. FINAL BONUS ROUND MODAL                                           -->
+  <!-- ===================================================================== -->
+  <div id="finalRoundModal" class="fixed inset-0 z-[55] hidden items-center justify-center p-3 sm:p-6 bg-[#040614]/92 backdrop-blur-md overflow-y-auto">
+    <div class="w-full max-w-4xl rounded-3xl bg-gradient-to-b from-[#2a1f5e] to-[#0f1538] border-2 border-amber-400 shadow-2xl overflow-hidden animate-pop-in my-auto">
+      <div class="px-6 py-4 bg-[#0b102c] border-b border-amber-400/40 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-star text-amber-400 text-2xl"></i>
+          <div>
+            <h3 class="font-display text-2xl font-bold text-amber-400 leading-none">FINAL BONUS ROUND</h3>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-teal-300">Wager up to your score (or 500 pts)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="finalTimerDisplay" class="font-display text-2xl font-bold text-white min-w-[52px] text-center">45s</span>
+          <button onclick="startFinalTimer()" id="finalTimerBtn" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition">Start 45s</button>
+          <button onclick="shuffleFinalQuestion()" title="New bonus question" class="px-3 py-1.5 rounded-lg bg-indigo-800 hover:bg-indigo-700 text-teal-300 text-xs font-bold transition">
+            <i class="fa-solid fa-shuffle"></i>
+          </button>
+          <button onclick="closeFinalRound()" title="Back to board" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-8 text-center">
+        <span id="finalCategoryBadge" class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-xs uppercase tracking-widest mb-4">Bonus Category</span>
+        <p id="finalQuestionText" class="font-display text-2xl sm:text-4xl font-bold text-white leading-snug mb-5">
+          Final question loads here!
+        </p>
+
+        <div id="finalAnswerBox" class="hidden rounded-2xl bg-emerald-950/75 border-2 border-emerald-400/70 p-4 mb-5 animate-pop-in">
+          <p class="text-xs font-bold uppercase tracking-widest text-emerald-300 mb-1">Final Answer</p>
+          <p id="finalAnswerText" class="font-display text-2xl sm:text-3xl font-bold text-white"></p>
+        </div>
+
+        <button onclick="toggleFinalAnswer()" id="revealFinalAnswerBtn" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-base shadow-lg mb-6 transition active:scale-95">
+          <i class="fa-solid fa-eye mr-1"></i> Reveal Final Answer
+        </button>
+
+        <div id="finalWagersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left mb-6"></div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="closeFinalRound()" class="px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition">
+            Back to Board
+          </button>
+          <button onclick="finishGameFromFinal()" class="px-7 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-lg shadow-lg transition active:scale-95">
+            <i class="fa-solid fa-trophy mr-1"></i> Show Final Podium
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7C. CUSTOM CONFIRMATION MODAL (replaces native confirm())             -->
+  <!-- ===================================================================== -->
+  <div id="confirmModal" class="fixed inset-0 z-[110] hidden items-center justify-center p-4 bg-[#040614]/85 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-[#12183d] border-2 border-amber-400/70 p-6 text-center shadow-2xl animate-pop-in">
+      <div class="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center mx-auto mb-4">
+        <i class="fa-solid fa-circle-question text-amber-400 text-2xl"></i>
+      </div>
+      <h3 id="confirmModalTitle" class="font-display text-2xl font-bold text-white mb-2">Are you sure?</h3>
+      <p id="confirmModalMsg" class="text-indigo-200 text-sm mb-6">Confirm this action.</p>
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="closeConfirmModal(false)" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition">Cancel</button>
+        <button onclick="closeConfirmModal(true)" id="confirmModalYesBtn" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-sm shadow-lg transition">Yes, Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[130] px-5 py-2.5 rounded-2xl bg-teal-400 text-slate-950 font-bold text-sm shadow-2xl pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. FINAL PODIUM OVERLAY                                               -->
+  <!-- ===================================================================== -->
+  <div id="podiumOverlay" class="fixed inset-0 z-[100] hidden flex-col items-center justify-center p-4 bg-[radial-gradient(circle_at_top,#1e1b4b_0%,#090d24_70%,#050714_100%)] overflow-y-auto">
+    <h2 class="font-display text-5xl sm:text-7xl font-bold text-amber-400 text-glow-gold mb-2 animate-pop-in text-center">FINAL SCORES</h2>
+    <p id="podiumWinnerSubtitle" class="text-teal-300 font-display text-lg sm:text-2xl font-bold mb-6 animate-pop-in text-center"></p>
+    <div id="podiumStandings" class="w-full max-w-4xl flex flex-col gap-4 animate-pop-in"></div>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <button id="podiumPlayAgainBtn" onclick="playAgainSameTeams()" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-lg shadow-xl transition active:scale-95">
+        <i class="fa-solid fa-rotate-right mr-2"></i> Play Again (Same Teams)
+      </button>
+      <button onclick="returnToLauncher()" class="px-8 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-lg shadow-xl transition active:scale-95">
+        <i class="fa-solid fa-house mr-2"></i> Return to Main Menu
+      </button>
+    </div>
+  </div>
+
+  <!-- Firebase Optional Multiplayer Sync -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, updateDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let activeAppId = typeof __app_id !== 'undefined' ? __app_id : 'family-quiz-bowl-app';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let firebaseReady = false;
+
+    // --- LOCAL SYNC FALLBACK (For offline/split-screen without Firebase config) ---
+    const localChannel = window.__fqbLocalChannel || new BroadcastChannel('fqb_sync_channel');
+    window.__fqbLocalChannel = localChannel;
+    const localRooms = window.__fqbLocalRooms || {};
+    window.__fqbLocalRooms = localRooms;
+    const roomWatchers = window.__fqbRoomWatchers || {};
+    window.__fqbRoomWatchers = roomWatchers;
+    const myLocalUid = window.__fqbLocalUid || crypto.randomUUID();
+    window.__fqbLocalUid = myLocalUid;
+
+    // Support dot-notation patches (e.g. "teams.abc123") cleanly in local sync
+    function applyDotPatch(target, patch) {
+      const next = structuredClone ? structuredClone(target || {}) : JSON.parse(JSON.stringify(target || {}));
+      for (const [key, val] of Object.entries(patch || {})) {
+        if (key.includes('.')) {
+          const parts = key.split('.');
+          let curr = next;
+          for (let i = 0; i < parts.length - 1; i++) {
+            if (!curr[parts[i]] || typeof curr[parts[i]] !== 'object') curr[parts[i]] = {};
+            curr = curr[parts[i]];
+          }
+          if (val === '__DELETE__') delete curr[parts[parts.length - 1]];
+          else curr[parts[parts.length - 1]] = val;
+        } else {
+          next[key] = val;
+        }
+      }
+      return next;
+    }
+
+    localChannel.onmessage = (e) => {
+      const { type, roomCode, data, patch, fromUid } = e.data || {};
+      if (!roomCode || fromUid === myLocalUid) return;
+
+      if (type === 'REQ_STATE') {
+        if (window.__fqbIsHost && window.__fqbIsHost() && window.__fqbActiveRoom && window.__fqbActiveRoom() === roomCode && localRooms[roomCode]) {
+          localChannel.postMessage({ type: 'SET', roomCode, data: localRooms[roomCode], fromUid: myLocalUid });
+        }
+      } else if (type === 'SET') {
+        localRooms[roomCode] = data;
+        if (roomWatchers[roomCode]) roomWatchers[roomCode]({ exists: () => true, data: () => localRooms[roomCode] });
+      } else if (type === 'UPDATE') {
+        localRooms[roomCode] = applyDotPatch(localRooms[roomCode], patch);
+        if (roomWatchers[roomCode]) roomWatchers[roomCode]({ exists: () => true, data: () => localRooms[roomCode] });
+      }
+    };
+
+    function setupLocalSync() {
+      window.__fqb = {
+        mode: 'local',
+        isReady: () => true,
+        getUid: () => myLocalUid,
+        setRoom: async (roomCode, data) => {
+          localRooms[roomCode] = JSON.parse(JSON.stringify(data));
+          localChannel.postMessage({ type: 'SET', roomCode, data: localRooms[roomCode], fromUid: myLocalUid });
+          if (roomWatchers[roomCode]) roomWatchers[roomCode]({ exists: () => true, data: () => localRooms[roomCode] });
+        },
+        updateRoom: async (roomCode, patch) => {
+          localRooms[roomCode] = applyDotPatch(localRooms[roomCode], patch);
+          localChannel.postMessage({ type: 'UPDATE', roomCode, patch, fromUid: myLocalUid });
+          if (roomWatchers[roomCode]) roomWatchers[roomCode]({ exists: () => true, data: () => localRooms[roomCode] });
+        },
+        getRoom: async (roomCode) => {
+          if (localRooms[roomCode]) return { exists: () => true, data: () => localRooms[roomCode] };
+          localChannel.postMessage({ type: 'REQ_STATE', roomCode, fromUid: myLocalUid });
+          await new Promise((r) => setTimeout(r, 450));
+          if (localRooms[roomCode]) return { exists: () => true, data: () => localRooms[roomCode] };
+          return { exists: () => false };
+        },
+        watchRoom: (roomCode, onData) => {
+          roomWatchers[roomCode] = onData;
+          if (localRooms[roomCode]) onData({ exists: () => true, data: () => localRooms[roomCode] });
+          return () => { delete roomWatchers[roomCode]; };
+        }
+      };
+    }
+
+    async function initFirebase() {
+      const statusEl = document.getElementById('connectionStatusText');
+      try {
+        const params = new URLSearchParams(window.location.search);
+        let fbConfigRaw = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+
+        if (!fbConfigRaw && params.has('fbc')) {
+          const fbcParam = params.get('fbc').replace(/ /g, '+');
+          fbConfigRaw = atob(fbcParam);
+          if (params.has('aid')) activeAppId = params.get('aid');
+        }
+
+        if (!fbConfigRaw) {
+          statusEl.innerHTML = `<i class="fa-solid fa-network-wired text-teal-400"></i> Local Sync Ready (Same-Browser / Split-Screen Mode)`;
+          setupLocalSync();
+          return;
+        }
+
+        const firebaseConfig = typeof fbConfigRaw === 'string' ? JSON.parse(fbConfigRaw) : fbConfigRaw;
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+        } catch (authErr) {
+          console.warn('Custom token failed, trying anonymous:', authErr);
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        firebaseReady = true;
+        statusEl.innerHTML = `<i class="fa-solid fa-wifi text-teal-400"></i> Live Multiplayer Connected!`;
+
+        window.__fqb = {
+          mode: 'firebase',
+          isReady: () => firebaseReady && !!currentUser,
+          getUid: () => currentUser?.uid || myLocalUid,
+          setRoom: (roomCode, data) => {
+            if (!currentUser) return Promise.resolve();
+            return setDoc(doc(db, 'artifacts', activeAppId, 'public', 'data', 'quiz_rooms', roomCode), data);
+          },
+          updateRoom: (roomCode, patch) => {
+            if (!currentUser) return Promise.resolve();
+            return updateDoc(doc(db, 'artifacts', activeAppId, 'public', 'data', 'quiz_rooms', roomCode), patch);
+          },
+          getRoom: (roomCode) => {
+            if (!currentUser) return Promise.resolve({ exists: () => false });
+            return getDoc(doc(db, 'artifacts', activeAppId, 'public', 'data', 'quiz_rooms', roomCode));
+          },
+          watchRoom: (roomCode, onData, onErr) => {
+            if (!currentUser) return () => {};
+            return onSnapshot(doc(db, 'artifacts', activeAppId, 'public', 'data', 'quiz_rooms', roomCode), onData, onErr);
+          }
+        };
+      } catch (err) {
+        console.warn('Firebase offline, running in local sync mode:', err);
+        statusEl.innerHTML = `<i class="fa-solid fa-network-wired text-amber-400"></i> Local Sync Ready (Offline Mode)`;
+        setupLocalSync();
+      }
+    }
+
+    initFirebase();
+  </script>
+
+  <!-- Main Application Script -->
+  <script>
+    // Safe helper in case a user clicks before module script finishes
+    window.__fqb = window.__fqb || {
+      mode: 'booting',
+      isReady: () => false,
+      getUid: () => 'local-boot',
+      setRoom: async () => {},
+      updateRoom: async () => {},
+      getRoom: async () => ({ exists: () => false }),
+      watchRoom: () => () => {}
+    };
+
+    function fqbReady() {
+      return Boolean(window.__fqb && typeof window.__fqb.isReady === 'function' && window.__fqb.isReady());
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // SOUND EFFECTS (Web Audio API - zero external files)
+    // =========================================================================
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+      if (isMuted) return;
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playCorrectSound(streak = 1) {
+      const boost = Math.min(streak * 35, 210);
+      playTone(523 + boost, 0.14, 'triangle', 0, 0.18);
+      playTone(659 + boost, 0.14, 'triangle', 0.09, 0.18);
+      playTone(784 + boost, 0.28, 'triangle', 0.18, 0.2);
+    }
+
+    function playWrongSound() {
+      playTone(185, 0.22, 'sawtooth', 0, 0.13);
+      playTone(130, 0.34, 'sawtooth', 0.12, 0.13);
+    }
+
+    function playBuzzSound() {
+      playTone(880, 0.11, 'square', 0, 0.11);
+      playTone(1046, 0.12, 'square', 0.06, 0.09);
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const icon = document.getElementById('muteBtnIcon');
+      if (icon) {
+        icon.className = isMuted ? 'fa-solid fa-volume-xmark text-rose-400' : 'fa-solid fa-volume-high text-teal-300';
+      }
+      showToast(isMuted ? 'Sound muted' : 'Sound on', isMuted ? '#fb7185' : '#2dd4bf');
+    }
+
+    // =========================================================================
+    // QUESTION BANK (6 Categories × 5 Tiers × 6 Qs = 180 Elementary Questions)
+    // =========================================================================
+    const QUESTION_BANK = {
+      'Science & Space': {
+        100: [
+          { q: 'Which planet is known as the Red Planet?', a: 'Mars' },
+          { q: 'What gas do humans need to breathe in to survive?', a: 'Oxygen' },
+          { q: 'What star is at the center of our solar system?', a: 'The Sun' },
+          { q: 'What is frozen water called?', a: 'Ice' },
+          { q: 'Which organ pumps blood through your body?', a: 'The heart' },
+          { q: 'Which season comes right after summer?', a: 'Autumn (Fall)' }
+        ],
+        200: [
+          { q: 'How many planets are in our solar system?', a: '8' },
+          { q: 'What do caterpillars turn into?', a: 'Butterflies' },
+          { q: 'What is the largest planet in our solar system?', a: 'Jupiter' },
+          { q: 'How many legs does an insect have?', a: '6' },
+          { q: 'Which planet is closest to the Sun?', a: 'Mercury' },
+          { q: 'What tool helps scientists see distant stars?', a: 'A telescope' }
+        ],
+        300: [
+          { q: 'What force pulls objects toward the Earth?', a: 'Gravity' },
+          { q: 'What part of a plant makes food using sunlight?', a: 'The leaves' },
+          { q: 'What is the boiling point of water in Celsius?', a: '100°C' },
+          { q: 'At what temperature does water freeze in Fahrenheit?', a: '32°F' },
+          { q: 'What is Earth’s only natural satellite?', a: 'The Moon' },
+          { q: 'Which animal group is the only one with feathers?', a: 'Birds' }
+        ],
+        400: [
+          { q: 'Which planet is famous for its big bright rings?', a: 'Saturn' },
+          { q: 'What do you call a scientist who studies rocks?', a: 'A geologist' },
+          { q: 'Which gas makes up most of Earth’s air?', a: 'Nitrogen' },
+          { q: 'What process do plants use to make food from sunlight?', a: 'Photosynthesis' },
+          { q: 'Which bone protects your brain?', a: 'The skull' },
+          { q: 'What is the smallest planet in our solar system?', a: 'Mercury' }
+        ],
+        500: [
+          { q: 'What is the closest star to Earth after the Sun?', a: 'Proxima Centauri' },
+          { q: 'What are the three main states of matter?', a: 'Solid, liquid, and gas' },
+          { q: 'What is the hardest natural mineral on Earth?', a: 'Diamond' },
+          { q: 'What do you call a scientist who studies weather?', a: 'A meteorologist' },
+          { q: 'What is the largest organ on the human body?', a: 'The skin' },
+          { q: 'Which planet spins sideways on its axis?', a: 'Uranus' }
+        ]
+      },
+      'Pop Culture & Fun': {
+        100: [
+          { q: 'What color is SpongeBob SquarePants?', a: 'Yellow' },
+          { q: 'Which movie features a snowman named Olaf?', a: 'Frozen' },
+          { q: 'Who is Mario’s brother in Super Mario Bros?', a: 'Luigi' },
+          { q: 'What is Mickey Mouse’s pet dog named?', a: 'Pluto' },
+          { q: 'What color is Sonic the Hedgehog?', a: 'Blue' },
+          { q: 'What is the main building-block color of a Minecraft Creeper?', a: 'Green' }
+        ],
+        200: [
+          { q: 'What is the name of Harry Potter’s pet owl?', a: 'Hedwig' },
+          { q: 'In Toy Story, what is the cowboy’s name?', a: 'Woody' },
+          { q: 'What yellow Pokémon is Ash’s best friend?', a: 'Pikachu' },
+          { q: 'Who is the big green ogre in a popular animated movie?', a: 'Shrek' },
+          { q: 'In Dora the Explorer, what is her monkey’s name?', a: 'Boots' },
+          { q: 'Which Marvel hero wears a red and gold flying suit?', a: 'Iron Man' }
+        ],
+        300: [
+          { q: 'What kind of animal is Sonic in the video games?', a: 'A hedgehog' },
+          { q: 'Who lives in a pineapple under the sea?', a: 'SpongeBob SquarePants' },
+          { q: 'Which Disney movie features Simba and Mufasa?', a: 'The Lion King' },
+          { q: 'Which superhero carries a round vibranium shield?', a: 'Captain America' },
+          { q: 'What kind of dog is Scooby-Doo?', a: 'A Great Dane' },
+          { q: 'Who is the green Dr. Seuss character who hates Christmas?', a: 'The Grinch' }
+        ],
+        400: [
+          { q: 'In Minecraft, what green monster explodes near you?', a: 'A Creeper' },
+          { q: 'What is the name of the lion in The Chronicles of Narnia?', a: 'Aslan' },
+          { q: 'Which superhero climbs walls and shoots webs?', a: 'Spider-Man' },
+          { q: 'In Finding Nemo, what kind of fish is Nemo?', a: 'A clownfish' },
+          { q: 'In Inside Out, what color is the character Joy?', a: 'Yellow' },
+          { q: 'What is the name of Batman’s loyal butler?', a: 'Alfred' }
+        ],
+        500: [
+          { q: 'Who wrote the Harry Potter book series?', a: 'J.K. Rowling' },
+          { q: 'What city does Batman protect?', a: 'Gotham City' },
+          { q: 'What is the name of the dragon in Mulan?', a: 'Mushu' },
+          { q: 'Who wrote the Diary of a Wimpy Kid books?', a: 'Jeff Kinney' },
+          { q: 'What is the name of the school Harry Potter attends?', a: 'Hogwarts' },
+          { q: 'Who wrote Charlie and the Chocolate Factory?', a: 'Roald Dahl' }
+        ]
+      },
+      'World & Geography': {
+        100: [
+          { q: 'How many continents are there on Earth?', a: '7' },
+          { q: 'Which direction does the Sun rise?', a: 'East' },
+          { q: 'Which country is famous for the Eiffel Tower?', a: 'France' },
+          { q: 'How many states are in the United States?', a: '50' },
+          { q: 'Which country is directly north of the United States?', a: 'Canada' },
+          { q: 'What color is the sky on a clear sunny day?', a: 'Blue' }
+        ],
+        200: [
+          { q: 'What is the largest ocean on Earth?', a: 'The Pacific Ocean' },
+          { q: 'Which continent is home to wild kangaroos?', a: 'Australia' },
+          { q: 'What is the capital city of the United States?', a: 'Washington, D.C.' },
+          { q: 'Which U.S. city is home to the Statue of Liberty?', a: 'New York City' },
+          { q: 'Which country is famous for maple syrup?', a: 'Canada' },
+          { q: 'What is the coldest direction on a compass in North America?', a: 'North' }
+        ],
+        300: [
+          { q: 'Which continent is the coldest on Earth?', a: 'Antarctica' },
+          { q: 'What country are the Great Pyramids of Giza in?', a: 'Egypt' },
+          { q: 'Which U.S. state is nicknamed the Lone Star State?', a: 'Texas' },
+          { q: 'Which U.S. state is nicknamed the Sunshine State?', a: 'Florida' },
+          { q: 'Which country is home to the Great Wall?', a: 'China' },
+          { q: 'Which continent contains the Amazon Rainforest?', a: 'South America' }
+        ],
+        400: [
+          { q: 'What is the longest river in South America?', a: 'The Amazon River' },
+          { q: 'Which country is shaped like a boot?', a: 'Italy' },
+          { q: 'What is the capital of Japan?', a: 'Tokyo' },
+          { q: 'What is the capital of France?', a: 'Paris' },
+          { q: 'What is the capital of the United Kingdom?', a: 'London' },
+          { q: 'Which continent is the smallest by land size?', a: 'Australia' }
+        ],
+        500: [
+          { q: 'What is the tallest mountain above sea level?', a: 'Mount Everest' },
+          { q: 'Which desert is the largest hot desert on Earth?', a: 'The Sahara Desert' },
+          { q: 'What ocean is between North America and Europe?', a: 'The Atlantic Ocean' },
+          { q: 'What is the largest country in the world by land area?', a: 'Russia' },
+          { q: 'What is the longest river in Africa?', a: 'The Nile River' },
+          { q: 'What imaginary line circles the middle of Earth?', a: 'The Equator' }
+        ]
+      },
+      'Math & Logic': {
+        100: [
+          { q: 'What is 7 + 8?', a: '15' },
+          { q: 'How many sides does a triangle have?', a: '3' },
+          { q: 'How many minutes are in one hour?', a: '60' },
+          { q: 'What is 10 − 4?', a: '6' },
+          { q: 'How many hours are in one full day?', a: '24' },
+          { q: 'How many pennies equal one nickel?', a: '5' }
+        ],
+        200: [
+          { q: 'What is 9 × 6?', a: '54' },
+          { q: 'How many corners does a rectangle have?', a: '4' },
+          { q: 'How many quarters make one dollar?', a: '4' },
+          { q: 'How many days are in a week?', a: '7' },
+          { q: 'What is half of 50?', a: '25' },
+          { q: 'What is 100 + 250?', a: '350' }
+        ],
+        300: [
+          { q: 'What is 100 divided by 4?', a: '25' },
+          { q: 'How many sides does a hexagon have?', a: '6' },
+          { q: 'If you have 3 dozen eggs, how many eggs do you have?', a: '36' },
+          { q: 'How many months are in a year?', a: '12' },
+          { q: 'What is 15 × 3?', a: '45' },
+          { q: 'What is the perimeter of a square with sides of length 5?', a: '20' }
+        ],
+        400: [
+          { q: 'What is 12 × 12?', a: '144' },
+          { q: 'How many degrees are in a right angle?', a: '90 degrees' },
+          { q: 'What is the only even prime number?', a: '2' },
+          { q: 'How many days are in a leap year?', a: '366' },
+          { q: 'How many sides does a pentagon have?', a: '5' },
+          { q: 'What is 1/2 + 1/4?', a: '3/4' }
+        ],
+        500: [
+          { q: 'How many sides does an octagon have?', a: '8' },
+          { q: 'What is the square root of 81?', a: '9' },
+          { q: 'What number does the Roman numeral "L" represent?', a: '50' },
+          { q: 'What is 1,000 divided by 8?', a: '125' },
+          { q: 'How many degrees are in a full circle?', a: '360 degrees' },
+          { q: 'What number does the Roman numeral "C" represent?', a: '100' }
+        ]
+      },
+      'Animals & Nature': {
+        100: [
+          { q: 'How many legs does a spider have?', a: '8' },
+          { q: 'What is the fastest land animal?', a: 'Cheetah' },
+          { q: 'What sweet food do bees make?', a: 'Honey' },
+          { q: 'What is a baby cat called?', a: 'A kitten' },
+          { q: 'Which huge land animal has a long trunk?', a: 'An elephant' },
+          { q: 'Which animal carries its baby in a pouch and hops?', a: 'A kangaroo' }
+        ],
+        200: [
+          { q: 'Which animal is known as the King of the Jungle?', a: 'Lion' },
+          { q: 'What is a baby dog called?', a: 'A puppy' },
+          { q: 'What is the tallest living land animal?', a: 'Giraffe' },
+          { q: 'Which black-and-white animal is a cousin of the horse?', a: 'A zebra' },
+          { q: 'Which black-and-white bird swims in Antarctica instead of flying?', a: 'A penguin' },
+          { q: 'Which furry animal builds wooden dams across streams?', a: 'A beaver' }
+        ],
+        300: [
+          { q: 'What is the largest mammal in the world?', a: 'Blue whale' },
+          { q: 'Which colorful bird can mimic human speech?', a: 'Parrot' },
+          { q: 'What do giant pandas mostly eat?', a: 'Bamboo' },
+          { q: 'What is the slowest land mammal?', a: 'A sloth' },
+          { q: 'What is a group of wolves called?', a: 'A pack' },
+          { q: 'What hard protective home does a snail carry on its back?', a: 'A shell' }
+        ],
+        400: [
+          { q: 'How many hearts does an octopus have?', a: '3' },
+          { q: 'What is a group of lions called?', a: 'A pride' },
+          { q: 'Which mammal is capable of true flight?', a: 'A bat' },
+          { q: 'What amphibian begins life as a tadpole?', a: 'A frog' },
+          { q: 'What is the largest living reptile on Earth?', a: 'Saltwater crocodile' },
+          { q: 'Which lizard is famous for changing skin color?', a: 'A chameleon' }
+        ],
+        500: [
+          { q: 'What is the only bird that can fly backward?', a: 'Hummingbird' },
+          { q: 'Which large farm animal can sleep standing up?', a: 'A horse' },
+          { q: 'What is a baby kangaroo called?', a: 'A joey' },
+          { q: 'What is the largest land animal alive today?', a: 'African elephant' },
+          { q: 'Which gentle ocean mammal is nicknamed a "sea cow"?', a: 'Manatee' },
+          { q: 'What is actually the tallest type of grass on Earth?', a: 'Bamboo' }
+        ]
+      },
+      'Reading & History': {
+        100: [
+          { q: 'Which letter of the alphabet comes right after M?', a: 'N' },
+          { q: 'What is the opposite of the word "hot"?', a: 'Cold' },
+          { q: 'Who was the first President of the United States?', a: 'George Washington' },
+          { q: 'What are the five main vowels in English?', a: 'A, E, I, O, and U' },
+          { q: 'What do you call the person who writes a book?', a: 'The author' },
+          { q: 'Which summer holiday celebrates U.S. independence?', a: 'The Fourth of July' }
+        ],
+        200: [
+          { q: 'Who wrote the book Green Eggs and Ham?', a: 'Dr. Seuss' },
+          { q: 'What famous ship sank after hitting an iceberg in 1912?', a: 'The Titanic' },
+          { q: 'What type of word describes a noun?', a: 'An adjective' },
+          { q: 'Which explorer sailed across the Atlantic in 1492?', a: 'Christopher Columbus' },
+          { q: 'What do you call the artist who draws pictures for a book?', a: 'An illustrator' },
+          { q: 'What is the opposite of the word "ancient"?', a: 'Modern (or New)' }
+        ],
+        300: [
+          { q: 'Who gave the famous "I Have a Dream" speech?', a: 'Dr. Martin Luther King Jr.' },
+          { q: 'What punctuation mark goes at the end of a question?', a: 'A question mark (?)' },
+          { q: 'What is a word that means the same as another word?', a: 'A synonym' },
+          { q: 'Who was the 16th President of the United States?', a: 'Abraham Lincoln' },
+          { q: 'Which fairy tale character loses a glass slipper at midnight?', a: 'Cinderella' },
+          { q: 'What part of speech is an action word like "run" or "jump"?', a: 'A verb' }
+        ],
+        400: [
+          { q: 'What ship did the Pilgrims sail on in 1620?', a: 'The Mayflower' },
+          { q: 'What is a word that means the opposite of another word?', a: 'An antonym' },
+          { q: 'Who wrote the classic book Charlotte’s Web?', a: 'E.B. White' },
+          { q: 'Which ancient civilization built the Colosseum?', a: 'Ancient Rome' },
+          { q: 'What famous cracked bell is located in Philadelphia?', a: 'The Liberty Bell' },
+          { q: 'Who sparked a bus boycott by refusing to give up her seat in 1955?', a: 'Rosa Parks' }
+        ],
+        500: [
+          { q: 'Who patented the first practical telephone?', a: 'Alexander Graham Bell' },
+          { q: 'Which brothers made the first powered airplane flight?', a: 'The Wright Brothers' },
+          { q: 'What kind of story is passed down about ancient gods and heroes?', a: 'A myth' },
+          { q: 'In Greek mythology, who is the king of the gods?', a: 'Zeus' },
+          { q: 'Which scientist is famous for the falling apple gravity story?', a: 'Sir Isaac Newton' },
+          { q: 'What picture-writing system did Ancient Egyptians use?', a: 'Hieroglyphics' }
+        ]
+      }
+    };
+
+    const FINAL_BONUS_BANK = [
+      { category: 'Science & History', q: 'Which famous scientist developed the theory of relativity and is known for E = mc²?', a: 'Albert Einstein' },
+      { category: 'Geography', q: 'Which country is both a country AND its own continent?', a: 'Australia' },
+      { category: 'Space', q: 'What is the name of the galaxy that contains our solar system?', a: 'The Milky Way' },
+      { category: 'World Landmarks', q: 'In which city can you visit both the Colosseum and the Trevi Fountain?', a: 'Rome, Italy' },
+      { category: 'Nature', q: 'What is the only continent on Earth where penguins live in the wild south of the equator? (Hint: southernmost!)', a: 'Antarctica (also found along South America, Africa, Australia & NZ coasts!)' },
+      { category: 'Math', q: 'If a clock says 3:00, what angle (in degrees) is formed between the hour and minute hands?', a: '90 degrees (a right angle)' },
+      { category: 'Books & Movies', q: 'In The Wizard of Oz, what are the names of Dorothy’s three companions on the Yellow Brick Road?', a: 'The Scarecrow, Tin Man, and Cowardly Lion' },
+      { category: 'Animals', q: 'What is the name of the largest species of shark in the ocean (which is actually a gentle filter-feeder)?', a: 'The whale shark' },
+      { category: 'U.S. History', q: 'What document signed in 1776 declared the American colonies free from Britain?', a: 'The Declaration of Independence' },
+      { category: 'Science', q: 'What are the seven colors of a rainbow in order from top to bottom?', a: 'Red, Orange, Yellow, Green, Blue, Indigo, Violet (ROYGBIV)' }
+    ];
+
+    const TIMER_BY_BASE_POINTS = { 100: 25, 200: 20, 300: 15, 400: 12, 500: 10 };
+
+    // =========================================================================
+    // STATE & MULTIPLAYER SYNC
+    // =========================================================================
+    const TEAM_EMOJIS = ['🚀', '🐯', '⚡', '🦊', '🌟', '🔥', '🦄', '🐼', '🦁', '🐬'];
+    const TEAM_COLORS = ['#14b8a6', '#f59e0b', '#f43f5e', '#8b5cf6', '#3b82f6', '#10b981', '#ec4899', '#f97316'];
+    let selectedTeamEmoji = TEAM_EMOJIS[0];
+    let selectedTeamColor = TEAM_COLORS[0];
+
+    // Core Shared State
+    let currentRound = 1;
+    let roundBoards = { 1: [], 2: [] };
+    let boardData = [];
+    let usedTiles = new Set();
+    let teams = [];
+    let finalQuestion = FINAL_BONUS_BANK[0];
+    let finalTimerInterval = null;
+    let finalTimeLeft = 45;
+
+    // App Execution State
+    let activeRoomCode = '';
+    let activeTile = null;
+    let currentModalTileKey = null;
+    let manualScoringExpanded = false;
+    let timerInterval = null;
+    let playerTimerInterval = null;
+    let countdownTimerId = null;
+    let timeRemaining = 25;
+    let timerTotal = 25;
+    let timerPaused = false;
+    let isHost = true;
+    let myPlayerTeamId = null;
+    let lastState = null;
+    let isCountingDown = false;
+    let unsubscribeRoom = null;
+    let confirmCallback = null;
+    let toastTimer = null;
+
+    // Expose tiny read hooks for the BroadcastChannel responder
+    window.__fqbIsHost = () => isHost;
+    window.__fqbActiveRoom = () => activeRoomCode;
+
+    function getAllTeamsMap() {
+      if (lastState && lastState.teams && typeof lastState.teams === 'object') {
+        return lastState.teams;
+      }
+      return Object.fromEntries(teams.map((t) => [t.id, t]));
+    }
+
+    function getRemainingTileCount(roundNum, usedArrOrSet) {
+      const used = usedArrOrSet instanceof Set ? usedArrOrSet : new Set(usedArrOrSet || []);
+      let count = 0;
+      for (let qIdx = 0; qIdx < 5; qIdx++) {
+        for (let catIdx = 0; catIdx < 5; catIdx++) {
+          if (!used.has(`${roundNum}-${catIdx}-${qIdx}`)) count++;
+        }
+      }
+      return count;
+    }
+
+    function showToast(msg, bgColor = '#2dd4bf') {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.backgroundColor = bgColor;
+      el.classList.remove('hidden', 'toast-animate');
+      void el.offsetWidth;
+      el.classList.add('toast-animate');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function openConfirmModal(title, message, yesLabel, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMsg').textContent = message;
+      document.getElementById('confirmModalYesBtn').textContent = yesLabel || 'Yes, Continue';
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal(confirmed) {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      const cb = confirmCallback;
+      confirmCallback = null;
+      if (confirmed && typeof cb === 'function') cb();
+    }
+
+    function handleStateUpdate(state) {
+      if (!state) return;
+      lastState = state;
+      currentRound = state.round || 1;
+      if (state.roundBoards) roundBoards = state.roundBoards;
+      if (state.board) boardData = state.board;
+      if (Array.isArray(state.usedTiles)) usedTiles = new Set(state.usedTiles);
+      if (state.teams && typeof state.teams === 'object') {
+        teams = Object.values(state.teams);
+      } else {
+        teams = [];
+      }
+      if (state.finalQuestion) finalQuestion = state.finalQuestion;
+
+      if (isHost) updateHostUI(state);
+      else updatePlayerUI(state);
+    }
+
+    function stopCountdown() {
+      if (countdownTimerId) {
+        clearTimeout(countdownTimerId);
+        countdownTimerId = null;
+      }
+      isCountingDown = false;
+      const overlay = document.getElementById('countdownOverlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+    }
+
+    function runCountdownOverlay(catText, onComplete) {
+      stopCountdown();
+      isCountingDown = true;
+      const overlay = document.getElementById('countdownOverlay');
+      const numEl = document.getElementById('countdownNumber');
+      const catEl = document.getElementById('countdownCategoryText');
+      catEl.textContent = catText || '';
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      let count = 3;
+      const tick = () => {
+        if (!isCountingDown) return;
+        numEl.textContent = count > 0 ? count : 'GO!';
+        numEl.classList.remove('animate-countdown-pop');
+        void numEl.offsetWidth;
+        numEl.classList.add('animate-countdown-pop');
+        playTone(count > 0 ? 520 : 880, 0.16, 'triangle', 0, 0.15);
+
+        if (count === 0) {
+          countdownTimerId = setTimeout(() => {
+            stopCountdown();
+            if (typeof onComplete === 'function') onComplete();
+          }, 420);
+        } else {
+          count--;
+          countdownTimerId = setTimeout(tick, 750);
+        }
+      };
+      tick();
+    }
+
+    function updateRoundButtonsUI() {
+      const r1 = document.getElementById('roundBtn1');
+      const r2 = document.getElementById('roundBtn2');
+      const rf = document.getElementById('roundBtnFinal');
+      if (!r1 || !r2 || !rf) return;
+      const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950';
+      const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-indigo-200 hover:text-white';
+      r1.className = currentRound === 1 ? activeCls : idleCls;
+      r2.className = currentRound === 2 ? activeCls : idleCls;
+      rf.className = lastState?.status === 'final' ? activeCls : idleCls;
+    }
+
+    function updateHostUI(state) {
+      updateRoundButtonsUI();
+
+      // Hide podium unless status === 'podium'
+      const pO = document.getElementById('podiumOverlay');
+      if (state.status === 'podium') {
+        stopTimer();
+        stopCountdown();
+        hideModal('questionModal');
+        hideModal('finalRoundModal');
+        showPodium(state.teams || {});
+        return;
+      } else if (pO) {
+        pO.classList.add('hidden');
+        pO.classList.remove('flex');
+      }
+
+      if (state.status === 'lobby') {
+        stopTimer();
+        stopCountdown();
+        document.getElementById('lobbyTeamCount').textContent = teams.length;
+        const grid = document.getElementById('hostLobbyTeamsGrid');
+        if (teams.length === 0) {
+          grid.innerHTML = `<div class="col-span-full flex items-center justify-center text-indigo-400 font-semibold italic py-6 border-2 border-dashed border-indigo-700/60 rounded-2xl">Waiting for teams to join — or click Start Game to use default TV teams!</div>`;
+        } else {
+          grid.innerHTML = teams.map((t) => `
+            <div class="rounded-xl bg-[#12183d] border-l-4 p-3 flex items-center justify-between gap-2 shadow-lg" style="border-left-color:${escapeHtml(t.color)}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-2xl">${escapeHtml(t.emoji)}</span>
+                <span class="font-bold text-white truncate">${escapeHtml(t.name)}</span>
+              </div>
+              <button onclick="removeTeam('${escapeHtml(t.id)}')" title="Remove team" class="text-indigo-400 hover:text-rose-400 text-xs p-1 transition">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>`).join('');
+        }
+        return;
+      }
+
+      renderScoreboard();
+
+      if (state.status === 'final') {
+        stopTimer();
+        stopCountdown();
+        hideModal('questionModal');
+        renderFinalRoundUI(state);
+        return;
+      } else {
+        hideModal('finalRoundModal');
+      }
+
+      if (state.status === 'picking') {
+        stopTimer();
+        stopCountdown();
+        currentModalTileKey = null;
+        activeTile = null;
+        hideModal('questionModal');
+        renderBoard();
+        const activeTeam = state.teams?.[state.activeTeamId];
+        document.getElementById('hostTurnText').textContent = activeTeam
+          ? `${activeTeam.emoji} ${activeTeam.name}'s turn to pick!`
+          : 'Click any tile to start!';
+        const left = getRemainingTileCount(currentRound, usedTiles);
+        const badge = document.getElementById('tilesLeftBadge');
+        if (badge) badge.textContent = left === 0 ? 'Round Complete!' : `${left} tile${left === 1 ? '' : 's'} left`;
+        return;
+      }
+
+      if (state.status === 'countdown' && !isCountingDown) {
+        activeTile = state.activeTile;
+        if (!activeTile) return;
+        runCountdownOverlay(`${activeTile.category} • ${activeTile.pts} pts`, async () => {
+          const duration = TIMER_BY_BASE_POINTS[activeTile.basePts] || 20;
+          if (fqbReady()) {
+            await window.__fqb.updateRoom(activeRoomCode, {
+              status: 'question',
+              buzzerWinner: null,
+              wrongBuzzTeams: [],
+              timerDuration: duration,
+              timerPaused: false,
+              timerEndAt: Date.now() + duration * 1000,
+              timerPausedLeft: null
+            });
+          } else {
+            openQuestionModalUI(activeTile, null, []);
+          }
+        });
+        return;
+      }
+
+      if (state.status === 'question' && state.activeTile) {
+        stopCountdown();
+        activeTile = state.activeTile;
+        openQuestionModalUI(activeTile, state.buzzerWinner, state.wrongBuzzTeams || [], state);
+      }
+    }
+
+    function updatePlayerUI(state) {
+      const pO = document.getElementById('podiumOverlay');
+      if (state.status === 'podium') {
+        stopCountdown();
+        stopPlayerTimer();
+        showPodium(state.teams || {});
+        return;
+      } else if (pO) {
+        pO.classList.add('hidden');
+        pO.classList.remove('flex');
+      }
+
+      const myTeam = state.teams?.[myPlayerTeamId];
+      if (myTeam) {
+        document.getElementById('playerScoreDisplay').textContent = myTeam.score;
+        document.getElementById('statCorrect').textContent = myTeam.correct;
+        document.getElementById('statWrong').textContent = myTeam.wrong;
+        document.getElementById('statStreak').textContent = myTeam.streak;
+        const total = myTeam.correct + myTeam.wrong;
+        document.getElementById('statAccuracy').textContent = total > 0 ? Math.round((myTeam.correct / total) * 100) + '%' : '0%';
+      }
+
+      const sortedTeams = [...teams].sort((a, b) => b.score - a.score);
+      const myRank = sortedTeams.findIndex((t) => t.id === myPlayerTeamId) + 1;
+      document.getElementById('playerRankDisplay').textContent = myRank > 0 ? `Rank #${myRank}` : '';
+      document.getElementById('playerMiniLeaderboard').innerHTML = sortedTeams.map((t, i) => `
+        <div class="flex items-center justify-between text-xs py-1 ${t.id === myPlayerTeamId ? 'font-bold text-amber-300' : 'text-indigo-200'}">
+          <span class="truncate pr-2">${i + 1}. ${escapeHtml(t.emoji)} ${escapeHtml(t.name)}</span>
+          <span class="shrink-0">${t.score} pts</span>
+        </div>
+      `).join('');
+
+      const ls = document.getElementById('playerLobbyState');
+      const ps = document.getElementById('playerPickerState');
+      const ws = document.getElementById('playerWaitingTurnState');
+      const bs = document.getElementById('playerBuzzerState');
+      [ls, ps, ws, bs].forEach((el) => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+
+      if (state.status === 'lobby') {
+        stopCountdown();
+        stopPlayerTimer();
+        ls.classList.remove('hidden');
+        document.getElementById('playerLobbyTeamsList').innerHTML = teams.map((t) =>
+          `<span class="inline-block px-2.5 py-1 bg-indigo-900/60 border border-indigo-600/50 rounded-lg text-xs font-semibold">${escapeHtml(t.emoji)} ${escapeHtml(t.name)}</span>`
+        ).join('');
+        document.getElementById('playerActivityBanner').textContent = 'Waiting for Host to start...';
+        return;
+      }
+
+      if (state.status === 'final') {
+        stopCountdown();
+        stopPlayerTimer();
+        ws.classList.remove('hidden');
+        document.getElementById('waitingTurnIcon').className = 'fa-solid fa-star text-4xl text-amber-400 mb-3';
+        document.getElementById('waitingTurnTitle').textContent = 'Final Bonus Round!';
+        const fq = state.finalQuestion || finalQuestion;
+        document.getElementById('waitingTurnSubtitle').textContent = fq ? `${fq.category}: ${fq.q}` : 'Look up at the TV to place your wager!';
+        document.getElementById('playerActivityBanner').textContent = 'Tell the host your wager & final answer!';
+        return;
+      }
+
+      if (state.status === 'picking') {
+        stopCountdown();
+        stopPlayerTimer();
+        document.getElementById('waitingTurnIcon').className = 'fa-solid fa-eye text-4xl text-teal-400 mb-3';
+        document.getElementById('waitingTurnSubtitle').textContent = 'Get your finger ready to buzz in!';
+        if (state.activeTeamId === myPlayerTeamId) {
+          ps.classList.remove('hidden');
+          ps.classList.add('flex');
+          renderPlayerMiniBoard(state);
+          document.getElementById('playerActivityBanner').textContent = 'Your turn! Pick any open tile below.';
+        } else {
+          ws.classList.remove('hidden');
+          const activeT = state.teams?.[state.activeTeamId];
+          document.getElementById('waitingTurnTitle').textContent = activeT ? `${activeT.emoji} ${activeT.name} is picking...` : 'Another team is picking...';
+          document.getElementById('playerActivityBanner').textContent = 'Waiting for tile selection...';
+        }
+        return;
+      }
+
+      if (state.status === 'countdown') {
+        stopPlayerTimer();
+        ws.classList.remove('hidden');
+        document.getElementById('waitingTurnIcon').className = 'fa-solid fa-bolt text-4xl text-amber-400 mb-3';
+        document.getElementById('waitingTurnTitle').textContent = 'Get Ready!';
+        document.getElementById('waitingTurnSubtitle').textContent = state.activeTile ? `${state.activeTile.category} • ${state.activeTile.pts} pts` : 'Question incoming...';
+        document.getElementById('playerActivityBanner').textContent = 'Question incoming...';
+        if (!isCountingDown && state.activeTile) {
+          runCountdownOverlay(`${state.activeTile.category} • ${state.activeTile.pts} pts`, null);
+        }
+        return;
+      }
+
+      if (state.status === 'question' && state.activeTile) {
+        stopCountdown();
+        bs.classList.remove('hidden');
+        bs.classList.add('flex');
+        const qData = state.activeTile;
+        document.getElementById('playerQMeta').textContent = `${qData.category} • ${qData.pts} pts`;
+        document.getElementById('playerQText').textContent = qData.q;
+
+        startPlayerTimerSync(state);
+
+        const buzzBtn = document.getElementById('playerBuzzBtn');
+        const buzzBtnText = document.getElementById('playerBuzzBtnText');
+        const buzzBtnIcon = document.getElementById('playerBuzzBtnIcon');
+        const buzzStatus = document.getElementById('playerBuzzStatus');
+        const wrongList = Array.isArray(state.wrongBuzzTeams) ? state.wrongBuzzTeams : [];
+        const amLockedOut = wrongList.includes(myPlayerTeamId);
+
+        if (state.buzzerWinner === 'timeout') {
+          buzzBtn.disabled = true;
+          buzzBtn.className = 'buzzer-btn w-full py-12 sm:py-16 rounded-3xl bg-slate-800 border-4 border-slate-600 text-slate-300 font-display text-3xl sm:text-4xl font-bold uppercase tracking-wider flex flex-col items-center justify-center gap-2';
+          buzzBtnIcon.className = 'fa-solid fa-lock text-4xl';
+          buzzBtnText.textContent = "TIME'S UP!";
+          buzzStatus.textContent = 'Buzzers are locked for this question.';
+          buzzStatus.className = 'text-sm font-bold text-rose-400 text-center min-h-[24px]';
+          document.getElementById('playerActivityBanner').textContent = "Time's up! Watch the TV for the answer.";
+        } else if (state.buzzerWinner) {
+          buzzBtn.disabled = true;
+          const winner = state.teams?.[state.buzzerWinner];
+          if (state.buzzerWinner === myPlayerTeamId) {
+            buzzBtn.className = 'buzzer-btn w-full py-12 sm:py-16 rounded-3xl bg-gradient-to-b from-amber-400 to-orange-500 border-4 border-amber-200 text-slate-950 font-display text-3xl sm:text-4xl font-bold uppercase tracking-wider flex flex-col items-center justify-center gap-2';
+            buzzBtnIcon.className = 'fa-solid fa-microphone-lines text-4xl';
+            buzzBtnText.textContent = 'YOU BUZZED IN!';
+            buzzStatus.textContent = 'Say your answer out loud to the host!';
+            buzzStatus.className = 'text-sm font-bold text-amber-300 text-center min-h-[24px]';
+            document.getElementById('playerActivityBanner').textContent = 'Timer paused — give your answer!';
+          } else {
+            buzzBtn.className = 'buzzer-btn w-full py-12 sm:py-16 rounded-3xl bg-slate-800 border-4 border-slate-600 text-slate-300 font-display text-3xl sm:text-4xl font-bold uppercase tracking-wider flex flex-col items-center justify-center gap-2';
+            buzzBtnIcon.className = 'fa-solid fa-hand text-4xl';
+            buzzBtnText.textContent = 'LOCKED';
+            buzzStatus.textContent = `${winner ? winner.emoji + ' ' + winner.name : 'Another team'} buzzed in!`;
+            buzzStatus.className = 'text-sm font-bold text-rose-300 text-center min-h-[24px]';
+            document.getElementById('playerActivityBanner').textContent = 'Stand by in case they miss!';
+          }
+        } else if (amLockedOut) {
+          buzzBtn.disabled = true;
+          buzzBtn.className = 'buzzer-btn w-full py-12 sm:py-16 rounded-3xl bg-slate-800 border-4 border-rose-800/70 text-rose-300 font-display text-3xl sm:text-4xl font-bold uppercase tracking-wider flex flex-col items-center justify-center gap-2';
+          buzzBtnIcon.className = 'fa-solid fa-ban text-4xl';
+          buzzBtnText.textContent = 'LOCKED OUT';
+          buzzStatus.textContent = 'You already missed this question — wait for the next one!';
+          buzzStatus.className = 'text-sm font-bold text-rose-300 text-center min-h-[24px]';
+          document.getElementById('playerActivityBanner').textContent = 'Other teams can still buzz in.';
+        } else {
+          buzzBtn.disabled = false;
+          buzzBtn.className = 'buzzer-btn w-full py-12 sm:py-16 rounded-3xl bg-gradient-to-b from-rose-500 to-rose-700 border-4 border-rose-300/60 text-white font-display text-4xl sm:text-5xl font-bold uppercase tracking-wider flex flex-col items-center justify-center gap-2';
+          buzzBtnIcon.className = 'fa-solid fa-bell text-5xl';
+          buzzBtnText.textContent = 'BUZZ IN!';
+          buzzStatus.textContent = 'Be the first to buzz in!';
+          buzzStatus.className = 'text-sm font-bold text-indigo-200 text-center min-h-[24px]';
+          document.getElementById('playerActivityBanner').textContent = 'Tap BUZZ IN as soon as you know it!';
+        }
+      }
+    }
+
+    function stopPlayerTimer() {
+      if (playerTimerInterval) {
+        clearInterval(playerTimerInterval);
+        playerTimerInterval = null;
+      }
+    }
+
+    function startPlayerTimerSync(state) {
+      stopPlayerTimer();
+      const disp = document.getElementById('playerTimerDisplay');
+      const bar = document.getElementById('playerTimerBar');
+      const total = state.timerDuration || 20;
+
+      const draw = () => {
+        if (!lastState || lastState.status !== 'question') return stopPlayerTimer();
+        let left = 0;
+        if (lastState.timerPaused || !lastState.timerEndAt) {
+          left = typeof lastState.timerPausedLeft === 'number' ? lastState.timerPausedLeft : total;
+        } else {
+          left = Math.max(0, Math.ceil((lastState.timerEndAt - Date.now()) / 1000));
+        }
+        if (disp) disp.textContent = `${left}s`;
+        if (bar) {
+          const pct = Math.max(0, Math.min(100, (left / total) * 100));
+          bar.style.width = `${pct}%`;
+          bar.className = 'h-full transition-all duration-200 ' + (pct > 50 ? 'bg-emerald-400' : pct > 25 ? 'bg-amber-400' : 'bg-rose-500');
+        }
+      };
+      draw();
+      playerTimerInterval = setInterval(draw, 250);
+    }
+
+    async function playerPressBuzzer() {
+      const btn = document.getElementById('playerBuzzBtn');
+      if (btn.disabled) return;
+      if (!lastState || lastState.status !== 'question' || lastState.buzzerWinner) return;
+      const wrongList = Array.isArray(lastState.wrongBuzzTeams) ? lastState.wrongBuzzTeams : [];
+      if (wrongList.includes(myPlayerTeamId)) return;
+
+      playBuzzSound();
+      btn.disabled = true;
+
+      let left = typeof lastState.timerPausedLeft === 'number' ? lastState.timerPausedLeft : (lastState.timerDuration || 20);
+      if (!lastState.timerPaused && lastState.timerEndAt) {
+        left = Math.max(1, Math.ceil((lastState.timerEndAt - Date.now()) / 1000));
+      }
+
+      if (fqbReady()) {
+        await window.__fqb.updateRoom(activeRoomCode, {
+          buzzerWinner: myPlayerTeamId,
+          timerPaused: true,
+          timerPausedLeft: left,
+          timerEndAt: null
+        });
+      }
+    }
+
+    function renderPlayerMiniBoard(state) {
+      const mb = document.getElementById('playerMiniBoard');
+      if (!mb || !state.board || state.board.length < 5) return;
+      const multiplier = state.round === 2 ? 2 : 1;
+      const leftBadge = document.getElementById('playerTilesLeftBadge');
+      if (leftBadge) {
+        const left = getRemainingTileCount(state.round, state.usedTiles || []);
+        leftBadge.textContent = `${left} left`;
+      }
+
+      let html = '';
+      for (let catIdx = 0; catIdx < 5; catIdx++) {
+        html += `<div class="rounded-lg bg-[#12183d] border border-teal-400/40 px-1 py-2 text-[9px] sm:text-xs font-bold text-teal-300 text-center uppercase leading-tight flex items-center justify-center break-words">${escapeHtml(state.board[catIdx].category)}</div>`;
+      }
+
+      for (let qIdx = 0; qIdx < 5; qIdx++) {
+        for (let catIdx = 0; catIdx < 5; catIdx++) {
+          const item = state.board[catIdx].items[qIdx];
+          const pts = item.basePts * multiplier;
+          const tileKey = `${state.round}-${catIdx}-${qIdx}`;
+          const isUsed = Array.isArray(state.usedTiles) && state.usedTiles.includes(tileKey);
+
+          html += `
+            <button onclick="selectTileWithCountdown(${catIdx}, ${qIdx})" ${isUsed ? 'disabled' : ''} class="tile-btn rounded-xl py-4 sm:py-6 flex items-center justify-center font-display font-bold text-base sm:text-2xl ${isUsed ? 'text-slate-600' : 'text-amber-400 text-glow-gold'}">
+              ${isUsed ? '<i class="fa-solid fa-check text-sm opacity-40"></i>' : pts}
+            </button>`;
+        }
+      }
+      mb.innerHTML = html;
+    }
+
+    function renderScoreboard() {
+      const container = document.getElementById('scoreboardContainer');
+      if (!container) return;
+      const pickerId = lastState?.activeTeamId;
+      container.innerHTML = teams.map((t) => {
+        const isPicker = t.id === pickerId && lastState?.status === 'picking';
+        const streakHtml = t.streak >= 2
+          ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-orange-500/20 border border-orange-400 text-orange-300 text-[10px] font-bold uppercase ml-1">🔥${t.streak}×</span>` : '';
+        const turnPill = isPicker
+          ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-extrabold uppercase ml-1">TURN</span>` : '';
+        return `
+          <div id="teamCard-${escapeHtml(t.id)}" class="group relative rounded-2xl bg-[#12183d] border-l-4 px-3.5 py-2 flex items-center gap-2.5 min-w-[165px] ${isPicker ? 'ring-2 ring-amber-400' : ''} ${t.streak >= 2 ? 'streak-glow' : ''}" style="border-left-color:${escapeHtml(t.color)}">
+            <span class="text-2xl shrink-0">${escapeHtml(t.emoji)}</span>
+            <div class="min-w-0 flex-grow">
+              <div class="flex items-center">
+                <span contenteditable="true" spellcheck="false" onblur="renameTeam('${escapeHtml(t.id)}', this.textContent)" onkeydown="handleHeaderKeydown(event)" class="editable-header-text font-display font-bold text-sm sm:text-base text-white truncate max-w-[115px]">${escapeHtml(t.name)}</span>
+                ${streakHtml}${turnPill}
+              </div>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="font-display font-bold text-xl sm:text-2xl text-amber-400 leading-none">${t.score}</span>
+                <div class="hidden group-hover:flex items-center gap-1 ml-auto">
+                  <button onclick="adjustTeamScore('${escapeHtml(t.id)}', 100)" title="+100" class="w-5 h-5 rounded bg-emerald-700 hover:bg-emerald-500 text-white text-[10px] font-bold">+</button>
+                  <button onclick="adjustTeamScore('${escapeHtml(t.id)}', -100)" title="-100" class="w-5 h-5 rounded bg-rose-800 hover:bg-rose-600 text-white text-[10px] font-bold">−</button>
+                  <button onclick="removeTeam('${escapeHtml(t.id)}')" title="Remove team" class="w-5 h-5 rounded bg-slate-700 hover:bg-rose-600 text-white text-[10px] font-bold">×</button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function renameTeam(id, newName) {
+      const cleanName = (newName || '').trim().slice(0, 20) || 'Team';
+      if (fqbReady() && lastState?.teams?.[id]) {
+        const updatedTeam = { ...lastState.teams[id], name: cleanName };
+        await window.__fqb.updateRoom(activeRoomCode, { [`teams.${id}`]: updatedTeam });
+      } else {
+        const t = teams.find((x) => x.id === id);
+        if (t) t.name = cleanName;
+      }
+    }
+
+    async function adjustTeamScore(id, delta) {
+      if (fqbReady() && lastState?.teams?.[id]) {
+        const updatedTeam = { ...lastState.teams[id], score: (lastState.teams[id].score || 0) + delta };
+        await window.__fqb.updateRoom(activeRoomCode, { [`teams.${id}`]: updatedTeam });
+      } else {
+        const t = teams.find((x) => x.id === id);
+        if (t) { t.score += delta; renderScoreboard(); }
+      }
+      showFloatingScore(delta > 0 ? `+${delta}` : `${delta}`, delta > 0 ? '#34d399' : '#fb7185');
+    }
+
+    async function removeTeam(id) {
+      if (fqbReady() && lastState?.teams?.[id]) {
+        const nextTeams = { ...lastState.teams };
+        delete nextTeams[id];
+        let nextActive = lastState.activeTeamId;
+        if (nextActive === id) {
+          const remaining = Object.keys(nextTeams);
+          nextActive = remaining.length > 0 ? remaining[0] : null;
+        }
+        await window.__fqb.updateRoom(activeRoomCode, { teams: nextTeams, activeTeamId: nextActive });
+      } else {
+        teams = teams.filter((t) => t.id !== id);
+        renderScoreboard();
+      }
+    }
+
+    async function addLocalTeam() {
+      const idx = teams.length;
+      const newTeam = {
+        id: 'tv' + Date.now() + Math.floor(Math.random() * 999),
+        name: `Team ${idx + 1}`,
+        emoji: TEAM_EMOJIS[idx % TEAM_EMOJIS.length],
+        color: TEAM_COLORS[idx % TEAM_COLORS.length],
+        score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0,
+        isLocal: true
+      };
+      if (fqbReady() && lastState) {
+        await window.__fqb.updateRoom(activeRoomCode, { [`teams.${newTeam.id}`]: newTeam });
+      } else {
+        teams.push(newTeam);
+        renderScoreboard();
+      }
+    }
+
+    async function rotateTurnManual() {
+      if (teams.length === 0) return;
+      const currIdx = teams.findIndex((t) => t.id === lastState?.activeTeamId);
+      const nextTeam = teams[(currIdx + 1) % teams.length];
+      if (fqbReady() && lastState) {
+        await window.__fqb.updateRoom(activeRoomCode, { activeTeamId: nextTeam.id });
+      } else {
+        document.getElementById('hostTurnText').textContent = `${nextTeam.emoji} ${nextTeam.name}'s turn to pick!`;
+      }
+      showToast(`Turn passed to ${nextTeam.emoji} ${nextTeam.name}`);
+    }
+
+    // =========================================================================
+    // LAUNCHER / LOBBY / HOST CONTROLS
+    // =========================================================================
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function hideModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+    }
+
+    function showModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+    }
+
+    function cleanupRoomSubscription() {
+      if (typeof unsubscribeRoom === 'function') {
+        try { unsubscribeRoom(); } catch (e) {}
+        unsubscribeRoom = null;
+      }
+    }
+
+    async function hostNewGame() {
+      cleanupRoomSubscription();
+      stopTimer();
+      stopFinalTimer();
+      stopCountdown();
+
+      activeRoomCode = generateRoomCode();
+      currentRound = 1;
+      usedTiles = new Set();
+      teams = [];
+      lastState = null;
+      isHost = true;
+      currentModalTileKey = null;
+
+      generateAllRounds();
+      boardData = roundBoards[1];
+      pickRandomFinalQuestion();
+
+      document.getElementById('hostLobbyCode').textContent = activeRoomCode;
+      document.getElementById('hostHeaderCode').textContent = activeRoomCode;
+      document.getElementById('launcherScreen').classList.add('hidden');
+      showModal('hostLobbyOverlay');
+
+      if (fqbReady()) {
+        const initialState = {
+          status: 'lobby',
+          roundBoards,
+          board: roundBoards[1],
+          usedTiles: [],
+          teams: {},
+          activeTeamId: null,
+          activeTile: null,
+          buzzerWinner: null,
+          wrongBuzzTeams: [],
+          round: 1,
+          finalQuestion,
+          finalAnswerRevealed: false,
+          finalScoredTeams: {},
+          timerDuration: 25,
+          timerPaused: false,
+          timerEndAt: null,
+          timerPausedLeft: null
+        };
+        await window.__fqb.setRoom(activeRoomCode, initialState);
+        unsubscribeRoom = window.__fqb.watchRoom(activeRoomCode, (snap) => {
+          if (snap.exists()) handleStateUpdate(snap.data());
+        }, (err) => console.error(err));
+      }
+    }
+
+    async function hostStartGame() {
+      hideModal('hostLobbyOverlay');
+      ['hostHeader', 'hostMain', 'hostFooter'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      });
+
+      if (!roundBoards[1] || roundBoards[1].length < 5) generateAllRounds();
+      boardData = roundBoards[currentRound] || roundBoards[1];
+
+      if (fqbReady() && lastState) {
+        const nextTeams = { ...(lastState.teams || {}) };
+        if (Object.keys(nextTeams).length === 0) {
+          // Seed 2 default TV-only teams so host can play right away without phones
+          const t1 = { id: 'tv1', name: 'Team 1', emoji: TEAM_EMOJIS[0], color: TEAM_COLORS[0], score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0, isLocal: true };
+          const t2 = { id: 'tv2', name: 'Team 2', emoji: TEAM_EMOJIS[1], color: TEAM_COLORS[1], score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0, isLocal: true };
+          nextTeams[t1.id] = t1;
+          nextTeams[t2.id] = t2;
+        }
+        const tList = Object.values(nextTeams);
+        const starter = tList[Math.floor(Math.random() * tList.length)];
+        await window.__fqb.updateRoom(activeRoomCode, {
+          status: 'picking',
+          round: 1,
+          roundBoards,
+          board: roundBoards[1],
+          teams: nextTeams,
+          activeTeamId: starter ? starter.id : null
+        });
+      } else {
+        if (teams.length === 0) {
+          await addLocalTeam();
+          await addLocalTeam();
+        }
+        renderBoard();
+        renderScoreboard();
+        const starter = teams[Math.floor(Math.random() * teams.length)];
+        document.getElementById('hostTurnText').textContent = `${starter.emoji} ${starter.name} starts — click a tile!`;
+      }
+    }
+
+    function returnToLauncher() {
+      cleanupRoomSubscription();
+      stopTimer();
+      stopFinalTimer();
+      stopPlayerTimer();
+      stopCountdown();
+      currentModalTileKey = null;
+      activeTile = null;
+      lastState = null;
+
+      ['hostLobbyOverlay', 'questionModal', 'manageQuestionsModal', 'finalRoundModal', 'confirmModal', 'podiumOverlay'].forEach(hideModal);
+      ['hostHeader', 'hostMain', 'hostFooter', 'playerView'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      document.getElementById('launcherScreen').classList.remove('hidden');
+    }
+
+    function copyPlayerLink() {
+      const params = new URLSearchParams(window.location.search);
+      let fbc = params.get('fbc');
+      if (!fbc && typeof __firebase_config !== 'undefined') {
+        const cfgString = typeof __firebase_config === 'string' ? __firebase_config : JSON.stringify(__firebase_config);
+        fbc = btoa(cfgString);
+      }
+      const aid = params.get('aid') || (typeof __app_id !== 'undefined' ? __app_id : '');
+      const currentUrl = window.location.href.split('?')[0];
+      let url = `${currentUrl}?code=${activeRoomCode}`;
+      if (fbc) url += `&fbc=${encodeURIComponent(fbc)}`;
+      if (aid) url += `&aid=${encodeURIComponent(aid)}`;
+
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+
+      const btnText = document.getElementById('copyLinkBtnText');
+      if (btnText) {
+        btnText.textContent = 'Link Copied!';
+        setTimeout(() => { btnText.textContent = 'Copy Player Link'; }, 1800);
+      }
+      showToast(`Join link copied for ${activeRoomCode}!`);
+    }
+
+    async function joinGameAsTeam() {
+      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      const name = document.getElementById('joinTeamNameInput').value.trim();
+      const errEl = document.getElementById('joinErrorMsg');
+      if (!code || code.length < 4) {
+        errEl.textContent = 'Please enter a valid 6-character room code.';
+        errEl.classList.remove('hidden'); return;
+      }
+      if (!name) {
+        errEl.textContent = 'Please enter your team name.';
+        errEl.classList.remove('hidden'); return;
+      }
+      errEl.classList.add('hidden');
+
+      if (!fqbReady()) {
+        errEl.textContent = 'Connecting — please wait one second and tap Join again.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const roomDoc = await window.__fqb.getRoom(code);
+      if (!roomDoc.exists()) {
+        errEl.textContent = 'Room not found! Double-check the TV code and make sure the host opened a lobby.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      cleanupRoomSubscription();
+      activeRoomCode = code;
+      isHost = false;
+      myPlayerTeamId = (window.__fqb.getUid() || 'p') + '-' + Date.now();
+
+      document.getElementById('playerTeamName').textContent = name;
+      document.getElementById('playerEmojiBadge').textContent = selectedTeamEmoji;
+      document.getElementById('playerRoomCode').textContent = code;
+      document.getElementById('playerIdentityCard').style.borderLeftColor = selectedTeamColor;
+
+      document.getElementById('launcherScreen').classList.add('hidden');
+      const pv = document.getElementById('playerView');
+      pv.classList.remove('hidden');
+      pv.classList.add('flex');
+
+      const myTeam = {
+        id: myPlayerTeamId, name, emoji: selectedTeamEmoji, color: selectedTeamColor,
+        score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0, isLocal: false
+      };
+      await window.__fqb.updateRoom(code, { [`teams.${myPlayerTeamId}`]: myTeam });
+
+      unsubscribeRoom = window.__fqb.watchRoom(code, (snap) => {
+        if (snap.exists()) handleStateUpdate(snap.data());
+      }, (err) => console.error(err));
+    }
+
+    // =========================================================================
+    // MODAL & HOST SCORING CONTROLS
+    // =========================================================================
+    async function selectTileWithCountdown(catIdx, qIdx) {
+      if (fqbReady() && lastState) {
+        if (lastState.status !== 'picking') return;
+        const tileKey = `${lastState.round}-${catIdx}-${qIdx}`;
+        if (Array.isArray(lastState.usedTiles) && lastState.usedTiles.includes(tileKey)) return;
+        const col = lastState.board?.[catIdx];
+        const item = col?.items?.[qIdx];
+        if (!item) return;
+        const pts = item.basePts * (lastState.round === 2 ? 2 : 1);
+        const aTile = { catIdx, qIdx, tileKey, category: col.category, basePts: item.basePts, pts, q: item.q, a: item.a };
+        await window.__fqb.updateRoom(activeRoomCode, {
+          status: 'countdown',
+          activeTile: aTile,
+          buzzerWinner: null,
+          wrongBuzzTeams: [],
+          timerEndAt: null,
+          timerPaused: false,
+          timerPausedLeft: null
+        });
+      } else {
+        const tileKey = `${currentRound}-${catIdx}-${qIdx}`;
+        if (usedTiles.has(tileKey)) return;
+        const col = boardData[catIdx];
+        const item = col.items[qIdx];
+        const multiplier = currentRound === 2 ? 2 : 1;
+        activeTile = { catIdx, qIdx, tileKey, category: col.category, basePts: item.basePts, pts: item.basePts * multiplier, q: item.q, a: item.a };
+        runCountdownOverlay(`${col.category} • ${activeTile.pts} pts`, () => {
+          openQuestionModalUI(activeTile, null, []);
+        });
+      }
+    }
+
+    function openQuestionModalUI(aTile, buzzerWinnerId, wrongBuzzTeams = [], state = null) {
+      const isNewQuestion = currentModalTileKey !== aTile.tileKey;
+      if (isNewQuestion) {
+        currentModalTileKey = aTile.tileKey;
+        document.getElementById('modalCategoryBadge').textContent = aTile.category;
+        document.getElementById('modalPointsBadge').textContent = `${aTile.pts} pts`;
+        document.getElementById('modalQuestionText').textContent = aTile.q;
+        document.getElementById('modalAnswerText').textContent = aTile.a;
+        document.getElementById('modalAnswerBox').classList.add('hidden');
+        document.getElementById('revealAnswerBtn').innerHTML = `<i class="fa-solid fa-eye mr-1"></i> Reveal Answer`;
+
+        // Auto-expand manual scoring if local teams exist or no remote phone players exist
+        const hasRemotePlayers = teams.some((t) => !t.isLocal);
+        manualScoringExpanded = !hasRemotePlayers || teams.some((t) => t.isLocal);
+
+        timerTotal = TIMER_BY_BASE_POINTS[aTile.basePts] || 20;
+        timeRemaining = timerTotal;
+        timerPaused = false;
+        document.getElementById('timerToggleBtn').textContent = 'Pause';
+        updateTimerUI();
+        startTimer();
+      }
+
+      // Sync host timer pause state cleanly with buzzer events
+      if (buzzerWinnerId === 'timeout') {
+        stopTimer();
+        timeRemaining = 0;
+        timerPaused = true;
+        updateTimerUI();
+      } else if (buzzerWinnerId) {
+        if (state && typeof state.timerPausedLeft === 'number') {
+          timeRemaining = state.timerPausedLeft;
+          updateTimerUI();
+        }
+        if (!timerPaused) {
+          timerPaused = true;
+          document.getElementById('timerToggleBtn').textContent = 'Resume';
+        }
+      } else if (state && !state.timerPaused && timerPaused) {
+        // Resume when a team buzzed wrong and buzzerWinner cleared
+        if (typeof state.timerEndAt === 'number') {
+          timeRemaining = Math.max(1, Math.ceil((state.timerEndAt - Date.now()) / 1000));
+        }
+        timerPaused = false;
+        document.getElementById('timerToggleBtn').textContent = 'Pause';
+        if (!timerInterval) startTimer();
+      }
+
+      // Buzzer Winner Banner
+      const winnerBanner = document.getElementById('buzzerWinnerBanner');
+      const winnerLabel = document.getElementById('buzzerWinnerLabel');
+      const winnerIcon = document.getElementById('buzzerWinnerIcon');
+      const winnerName = document.getElementById('buzzerWinnerName');
+      const actionsDiv = document.getElementById('buzzerWinnerActions');
+
+      if (buzzerWinnerId === 'timeout') {
+        winnerBanner.classList.remove('hidden');
+        winnerBanner.classList.add('flex');
+        winnerIcon.className = 'fa-solid fa-lock text-3xl';
+        winnerLabel.textContent = 'Buzzers Locked';
+        winnerName.textContent = "Time's Up!";
+        actionsDiv.innerHTML = `<button onclick="markNoTeamGotIt()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display font-bold text-base shadow-lg">Close &amp; Mark Used</button>`;
+      } else if (buzzerWinnerId) {
+        const winnerTeam = getAllTeamsMap()[buzzerWinnerId];
+        winnerBanner.classList.remove('hidden');
+        winnerBanner.classList.add('flex');
+        winnerIcon.className = 'fa-solid fa-bell text-3xl';
+        winnerLabel.textContent = 'First to Buzz In!';
+        winnerName.textContent = winnerTeam ? `${winnerTeam.emoji} ${winnerTeam.name}` : 'Unknown Team';
+        actionsDiv.innerHTML = `
+          <button onclick="hostJudgeBuzzer(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-base shadow-lg transition active:scale-95"><i class="fa-solid fa-check mr-1"></i> CORRECT</button>
+          <button onclick="hostJudgeBuzzer(false)" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-display font-bold text-base shadow-lg transition active:scale-95"><i class="fa-solid fa-xmark mr-1"></i> WRONG</button>`;
+      } else {
+        winnerBanner.classList.add('hidden');
+        winnerBanner.classList.remove('flex');
+      }
+
+      // Wrong-Buzz Lockout Row
+      const wrongRow = document.getElementById('wrongTeamsRow');
+      if (wrongRow) {
+        if (wrongBuzzTeams && wrongBuzzTeams.length > 0) {
+          const allMap = getAllTeamsMap();
+          const names = wrongBuzzTeams.map((id) => allMap[id] ? `${escapeHtml(allMap[id].emoji)} ${escapeHtml(allMap[id].name)}` : 'Team');
+          const allTried = teams.length > 0 && wrongBuzzTeams.length >= teams.length;
+          wrongRow.innerHTML = `<span class="px-2.5 py-1 rounded-full bg-rose-950/90 border border-rose-500/50">Locked out: ${names.join(', ')}${allTried ? ' — All teams tried!' : ''}</span>`;
+          wrongRow.classList.remove('hidden');
+          wrongRow.classList.add('flex');
+        } else {
+          wrongRow.classList.add('hidden');
+          wrongRow.classList.remove('flex');
+        }
+      }
+
+      // Manual Scoring Row
+      const manualScoring = document.getElementById('modalScoringButtons');
+      const penalty = Math.round(aTile.pts * 0.5);
+      manualScoring.innerHTML = teams.map((t) => {
+        const missed = wrongBuzzTeams.includes(t.id);
+        return `
+          <div class="flex items-center gap-1.5 bg-[#080b1f] border ${missed ? 'border-rose-700/60 opacity-60' : 'border-indigo-700/70'} rounded-2xl p-1.5">
+            <span class="px-2 text-sm font-bold text-white flex items-center gap-1.5">
+              <span>${escapeHtml(t.emoji)}</span> ${escapeHtml(t.name)}
+            </span>
+            <button onclick="scoreTeam('${escapeHtml(t.id)}', true)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-sm transition active:scale-95">
+              +${aTile.pts}
+            </button>
+            <button onclick="scoreTeam('${escapeHtml(t.id)}', false)" class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-display font-bold text-sm transition active:scale-95">
+              -${penalty}
+            </button>
+          </div>`;
+      }).join('');
+      applyManualScoringVisibility();
+
+      showModal('questionModal');
+    }
+
+    function applyManualScoringVisibility() {
+      const buttons = document.getElementById('modalScoringButtons');
+      const chev = document.getElementById('manualScoreChevron');
+      if (!buttons || !chev) return;
+      if (manualScoringExpanded) {
+        buttons.classList.remove('hidden');
+        buttons.classList.add('flex');
+        chev.className = 'fa-solid fa-chevron-up text-[10px]';
+      } else {
+        buttons.classList.add('hidden');
+        buttons.classList.remove('flex');
+        chev.className = 'fa-solid fa-chevron-down text-[10px]';
+      }
+    }
+
+    function toggleManualScoring() {
+      manualScoringExpanded = !manualScoringExpanded;
+      applyManualScoringVisibility();
+    }
+
+    function toggleAnswerReveal() {
+      const box = document.getElementById('modalAnswerBox');
+      const btn = document.getElementById('revealAnswerBtn');
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden');
+      btn.innerHTML = isHidden ? `<i class="fa-solid fa-eye-slash mr-1"></i> Hide Answer` : `<i class="fa-solid fa-eye mr-1"></i> Reveal Answer`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        if (timerPaused) return;
+        timeRemaining--;
+        updateTimerUI();
+        if (timeRemaining <= 0) {
+          stopTimer();
+          playWrongSound();
+          if (fqbReady() && lastState) {
+            window.__fqb.updateRoom(activeRoomCode, {
+              buzzerWinner: 'timeout',
+              timerPaused: true,
+              timerPausedLeft: 0,
+              timerEndAt: null
+            });
+          } else if (activeTile) {
+            openQuestionModalUI(activeTile, 'timeout', []);
+          }
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    async function toggleTimer() {
+      timerPaused = !timerPaused;
+      document.getElementById('timerToggleBtn').textContent = timerPaused ? 'Resume' : 'Pause';
+      if (fqbReady() && lastState && lastState.status === 'question') {
+        await window.__fqb.updateRoom(activeRoomCode, {
+          timerPaused,
+          timerPausedLeft: timerPaused ? Math.max(0, timeRemaining) : null,
+          timerEndAt: timerPaused ? null : Date.now() + Math.max(1, timeRemaining) * 1000
+        });
+      }
+    }
+
+    async function resetTimer() {
+      if (!activeTile) return;
+      timerTotal = TIMER_BY_BASE_POINTS[activeTile.basePts] || 20;
+      timeRemaining = timerTotal;
+      timerPaused = false;
+      document.getElementById('timerToggleBtn').textContent = 'Pause';
+      updateTimerUI();
+      startTimer();
+      if (fqbReady() && lastState && lastState.status === 'question') {
+        await window.__fqb.updateRoom(activeRoomCode, {
+          buzzerWinner: lastState.buzzerWinner === 'timeout' ? null : lastState.buzzerWinner,
+          timerDuration: timerTotal,
+          timerPaused: false,
+          timerPausedLeft: null,
+          timerEndAt: Date.now() + timerTotal * 1000
+        });
+      }
+    }
+
+    function updateTimerUI() {
+      const disp = document.getElementById('timerDisplay');
+      const bar = document.getElementById('timerProgressBar');
+      if (!disp || !bar) return;
+      disp.textContent = `${Math.max(0, timeRemaining)}s`;
+      const pct = Math.max(0, Math.min(100, (timeRemaining / Math.max(1, timerTotal)) * 100));
+      bar.style.width = `${pct}%`;
+      bar.className = 'h-full transition-all duration-300 ' + (pct > 50 ? 'bg-emerald-400' : pct > 25 ? 'bg-amber-400' : 'bg-rose-500');
+    }
+
+    async function hostJudgeBuzzer(isCorrect) {
+      if (fqbReady() && lastState && lastState.buzzerWinner && lastState.buzzerWinner !== 'timeout') {
+        await scoreTeam(lastState.buzzerWinner, isCorrect);
+      }
+    }
+
+    async function scoreTeam(teamId, isCorrect) {
+      if (!activeTile) return;
+
+      if (fqbReady() && lastState?.teams?.[teamId]) {
+        const t = { ...lastState.teams[teamId] };
+        if (isCorrect) {
+          stopTimer();
+          t.score = (t.score || 0) + activeTile.pts;
+          t.streak = (t.streak || 0) + 1;
+          t.maxStreak = Math.max(t.maxStreak || 0, t.streak);
+          t.correct = (t.correct || 0) + 1;
+          playCorrectSound(t.streak);
+          spawnConfetti();
+          showFloatingScore(`+${activeTile.pts}!`, '#34d399');
+          const updatedUsed = Array.from(new Set([...(lastState.usedTiles || []), activeTile.tileKey]));
+          await window.__fqb.updateRoom(activeRoomCode, {
+            status: 'picking',
+            [`teams.${teamId}`]: t,
+            usedTiles: updatedUsed,
+            activeTeamId: teamId,
+            activeTile: null,
+            buzzerWinner: null,
+            wrongBuzzTeams: [],
+            timerEndAt: null,
+            timerPaused: false,
+            timerPausedLeft: null
+          });
+        } else {
+          const penalty = Math.round(activeTile.pts * 0.5);
+          t.score = (t.score || 0) - penalty;
+          t.streak = 0;
+          t.wrong = (t.wrong || 0) + 1;
+          playWrongSound();
+          triggerWrongFeedback();
+          showFloatingScore(`-${penalty}`, '#fb7185');
+          const nextWrong = Array.from(new Set([...(lastState.wrongBuzzTeams || []), teamId]));
+          const resumeLeft = Math.max(3, timeRemaining || 5);
+          timeRemaining = resumeLeft;
+          await window.__fqb.updateRoom(activeRoomCode, {
+            [`teams.${teamId}`]: t,
+            buzzerWinner: null,
+            wrongBuzzTeams: nextWrong,
+            timerPaused: false,
+            timerPausedLeft: null,
+            timerEndAt: Date.now() + resumeLeft * 1000
+          });
+        }
+      } else {
+        const t = teams.find((x) => x.id === teamId);
+        if (!t) return;
+        if (isCorrect) {
+          t.score += activeTile.pts;
+          t.streak += 1;
+          t.maxStreak = Math.max(t.maxStreak || 0, t.streak);
+          t.correct += 1;
+          playCorrectSound(t.streak);
+          spawnConfetti();
+          showFloatingScore(`+${activeTile.pts}!`, '#34d399');
+          document.getElementById('hostTurnText').textContent = `${t.emoji} ${t.name} got it right! They pick next.`;
+          closeQuestionModal(true);
+        } else {
+          const penalty = Math.round(activeTile.pts * 0.5);
+          t.score -= penalty;
+          t.streak = 0;
+          t.wrong += 1;
+          playWrongSound();
+          triggerWrongFeedback();
+          showFloatingScore(`-${penalty}`, '#fb7185');
+          renderScoreboard();
+        }
+      }
+    }
+
+    async function markNoTeamGotIt() {
+      stopTimer();
+      playWrongSound();
+      if (fqbReady() && lastState && lastState.activeTile) {
+        const updatedUsed = Array.from(new Set([...(lastState.usedTiles || []), lastState.activeTile.tileKey]));
+        // Rotate turn to the next team to keep gameplay moving
+        let nextActive = lastState.activeTeamId;
+        if (teams.length > 0) {
+          const currIdx = teams.findIndex((t) => t.id === lastState.activeTeamId);
+          nextActive = teams[(currIdx + 1) % teams.length].id;
+        }
+        await window.__fqb.updateRoom(activeRoomCode, {
+          status: 'picking',
+          usedTiles: updatedUsed,
+          activeTeamId: nextActive,
+          activeTile: null,
+          buzzerWinner: null,
+          wrongBuzzTeams: [],
+          timerEndAt: null,
+          timerPaused: false,
+          timerPausedLeft: null
+        });
+        showToast('Tile marked played — next turn!', '#fbbf24');
+      } else {
+        closeQuestionModal(true);
+      }
+    }
+
+    async function closeQuestionModal(markUsed) {
+      stopTimer();
+      currentModalTileKey = null;
+      if (fqbReady() && lastState) {
+        let updatedUsed = lastState.usedTiles || [];
+        if (markUsed && lastState.activeTile) {
+          updatedUsed = Array.from(new Set([...updatedUsed, lastState.activeTile.tileKey]));
+        }
+        await window.__fqb.updateRoom(activeRoomCode, {
+          status: 'picking',
+          usedTiles: updatedUsed,
+          activeTile: null,
+          buzzerWinner: null,
+          wrongBuzzTeams: [],
+          timerEndAt: null,
+          timerPaused: false,
+          timerPausedLeft: null
+        });
+      } else {
+        if (markUsed && activeTile) usedTiles.add(activeTile.tileKey);
+        activeTile = null;
+        hideModal('questionModal');
+        renderBoard();
+        renderScoreboard();
+      }
+    }
+
+    // =========================================================================
+    // FINAL BONUS ROUND
+    // =========================================================================
+    function pickRandomFinalQuestion() {
+      finalQuestion = FINAL_BONUS_BANK[Math.floor(Math.random() * FINAL_BONUS_BANK.length)];
+    }
+
+    function renderFinalRoundUI(state) {
+      const fq = state?.finalQuestion || finalQuestion || FINAL_BONUS_BANK[0];
+      document.getElementById('finalCategoryBadge').textContent = fq.category;
+      document.getElementById('finalQuestionText').textContent = fq.q;
+      document.getElementById('finalAnswerText').textContent = fq.a;
+
+      const revealed = Boolean(state?.finalAnswerRevealed);
+      document.getElementById('finalAnswerBox').classList.toggle('hidden', !revealed);
+      document.getElementById('revealFinalAnswerBtn').innerHTML = revealed
+        ? `<i class="fa-solid fa-eye-slash mr-1"></i> Hide Final Answer`
+        : `<i class="fa-solid fa-eye mr-1"></i> Reveal Final Answer`;
+
+      const scoredMap = state?.finalScoredTeams || {};
+      const grid = document.getElementById('finalWagersGrid');
+      grid.innerHTML = teams.map((t) => {
+        const defaultWager = Math.min(Math.max(t.score, 0), Math.max(t.score, 500));
+        const maxWager = Math.max(t.score, 500);
+        const alreadyScored = Boolean(scoredMap[t.id]);
+        return `
+          <div class="rounded-2xl bg-[#080b1f] border border-indigo-600/60 p-3 flex flex-wrap items-center justify-between gap-2 ${alreadyScored ? 'opacity-65' : ''}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-2xl">${escapeHtml(t.emoji)}</span>
+              <div class="min-w-0">
+                <div class="font-display font-bold text-white truncate">${escapeHtml(t.name)}</div>
+                <div class="text-xs font-bold text-amber-400">Score: ${t.score} pts</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="wager-${escapeHtml(t.id)}" type="number" min="0" max="${maxWager}" value="${defaultWager}" ${alreadyScored ? 'disabled' : ''} class="w-20 bg-[#12183d] border border-indigo-500 rounded-lg px-2 py-1 text-white font-display font-bold text-sm text-center focus:border-amber-400 focus:outline-none" />
+              <button onclick="scoreFinalWager('${escapeHtml(t.id)}', true)" ${alreadyScored ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white text-xs font-bold transition">✓</button>
+              <button onclick="scoreFinalWager('${escapeHtml(t.id)}', false)" ${alreadyScored ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 disabled:bg-slate-700 text-white text-xs font-bold transition">✗</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      showModal('finalRoundModal');
+    }
+
+    async function toggleFinalAnswer() {
+      const next = !(lastState?.finalAnswerRevealed);
+      if (fqbReady() && lastState) {
+        await window.__fqb.updateRoom(activeRoomCode, { finalAnswerRevealed: next });
+      } else {
+        document.getElementById('finalAnswerBox').classList.toggle('hidden');
+      }
+    }
+
+    function stopFinalTimer() {
+      if (finalTimerInterval) {
+        clearInterval(finalTimerInterval);
+        finalTimerInterval = null;
+      }
+    }
+
+    function startFinalTimer() {
+      stopFinalTimer();
+      finalTimeLeft = 45;
+      const disp = document.getElementById('finalTimerDisplay');
+      const btn = document.getElementById('finalTimerBtn');
+      disp.textContent = `${finalTimeLeft}s`;
+      btn.textContent = 'Restart';
+      finalTimerInterval = setInterval(() => {
+        finalTimeLeft--;
+        disp.textContent = `${Math.max(0, finalTimeLeft)}s`;
+        if (finalTimeLeft <= 0) {
+          stopFinalTimer();
+          playWrongSound();
+          showToast("Final Round time's up!", '#fbbf24');
+        }
+      }, 1000);
+    }
+
+    async function shuffleFinalQuestion() {
+      pickRandomFinalQuestion();
+      stopFinalTimer();
+      document.getElementById('finalTimerDisplay').textContent = '45s';
+      if (fqbReady() && lastState) {
+        await window.__fqb.updateRoom(activeRoomCode, {
+          finalQuestion,
+          finalAnswerRevealed: false,
+          finalScoredTeams: {}
+        });
+      } else {
+        renderFinalRoundUI(null);
+      }
+    }
+
+    async function scoreFinalWager(teamId, isCorrect) {
+      const input = document.getElementById(`wager-${teamId}`);
+      const wager = Math.max(0, parseInt(input?.value || '0', 10) || 0);
+      if (fqbReady() && lastState?.teams?.[teamId]) {
+        const t = { ...lastState.teams[teamId] };
+        t.score = (t.score || 0) + (isCorrect ? wager : -wager);
+        if (isCorrect) {
+          t.correct = (t.correct || 0) + 1;
+          t.streak = (t.streak || 0) + 1;
+          t.maxStreak = Math.max(t.maxStreak || 0, t.streak);
+          playCorrectSound(t.streak);
+          spawnConfetti();
+          showFloatingScore(`+${wager}!`, '#34d399');
+        } else {
+          t.wrong = (t.wrong || 0) + 1;
+          t.streak = 0;
+          playWrongSound();
+          showFloatingScore(`-${wager}`, '#fb7185');
+        }
+        await window.__fqb.updateRoom(activeRoomCode, {
+          [`teams.${teamId}`]: t,
+          [`finalScoredTeams.${teamId}`]: true
+        });
+      }
+    }
+
+    async function closeFinalRound() {
+      stopFinalTimer();
+      hideModal('finalRoundModal');
+      if (fqbReady() && lastState && lastState.status === 'final') {
+        await window.__fqb.updateRoom(activeRoomCode, { status: 'picking' });
+      }
+    }
+
+    async function finishGameFromFinal() {
+      stopFinalTimer();
+      hideModal('finalRoundModal');
+      if (fqbReady() && lastState) {
+        await window.__fqb.updateRoom(activeRoomCode, { status: 'podium' });
+      } else {
+        showPodium(getAllTeamsMap());
+      }
+    }
+
+    // =========================================================================
+    // VISUAL FEEDBACK FX & PODIUM
+    // =========================================================================
+    function triggerWrongFeedback() {
+      const flash = document.getElementById('wrongFlash');
+      flash.classList.add('active');
+      document.body.classList.add('animate-shake');
+      setTimeout(() => {
+        flash.classList.remove('active');
+        document.body.classList.remove('animate-shake');
+      }, 400);
+    }
+
+    function showPodium(teamsObj) {
+      const sortedTeams = Object.values(teamsObj || {}).sort((a, b) => b.score - a.score);
+      const podiumEl = document.getElementById('podiumOverlay');
+      const standingsEl = document.getElementById('podiumStandings');
+      const subtitleEl = document.getElementById('podiumWinnerSubtitle');
+      const playAgainBtn = document.getElementById('podiumPlayAgainBtn');
+
+      if (playAgainBtn) playAgainBtn.classList.toggle('hidden', !isHost);
+
+      if (sortedTeams.length > 0 && subtitleEl) {
+        const topScore = sortedTeams[0].score;
+        const winners = sortedTeams.filter((t) => t.score === topScore);
+        subtitleEl.textContent = winners.length > 1
+          ? `It's a tie between ${winners.map((w) => w.emoji + ' ' + w.name).join(' & ')}!`
+          : `Congratulations ${winners[0].emoji} ${winners[0].name}!`;
+      } else if (subtitleEl) {
+        subtitleEl.textContent = '';
+      }
+
+      const medals = ['🥇', '🥈', '🥉'];
+      standingsEl.innerHTML = sortedTeams.map((t, idx) => {
+        const total = (t.correct || 0) + (t.wrong || 0);
+        const acc = total > 0 ? Math.round(((t.correct || 0) / total) * 100) : 0;
+        const borderCls = idx === 0
+          ? 'border-amber-400 shadow-[0_0_32px_rgba(251,191,36,0.3)] p-5 sm:p-6'
+          : idx === 1 ? 'border-slate-300/70 p-4' : idx === 2 ? 'border-orange-500/70 p-4' : 'border-indigo-600/50 p-4';
+        return `
+          <div class="flex items-center gap-3 sm:gap-5 bg-[#12183d] border-2 ${borderCls} rounded-3xl">
+            <div class="text-3xl sm:text-5xl font-display font-bold ${idx === 0 ? 'text-amber-400' : 'text-indigo-300'} w-12 sm:w-16 text-center shrink-0">${medals[idx] || '#' + (idx + 1)}</div>
+            <div class="text-3xl sm:text-5xl shrink-0">${escapeHtml(t.emoji)}</div>
+            <div class="flex-grow min-w-0">
+              <div class="font-display font-bold text-xl sm:text-3xl text-white truncate">${escapeHtml(t.name)}</div>
+              <div class="text-xs sm:text-sm font-bold text-teal-300">
+                ${t.correct || 0} Correct • ${t.wrong || 0} Wrong • ${acc}% Acc${(t.maxStreak || 0) >= 2 ? ` • Best Streak ${t.maxStreak}×` : ''}
+              </div>
+            </div>
+            <div class="font-display font-bold text-3xl sm:text-5xl text-amber-400 shrink-0">${t.score}</div>
+          </div>`;
+      }).join('');
+
+      podiumEl.classList.remove('hidden');
+      podiumEl.classList.add('flex');
+      spawnConfetti();
+      setTimeout(spawnConfetti, 750);
+    }
+
+    function promptEndGame() {
+      openConfirmModal(
+        'End the Game?',
+        'This will wrap up the quiz and show the celebratory Final Podium on the TV and all player screens.',
+        'Show Final Podium',
+        async () => {
+          stopTimer();
+          stopFinalTimer();
+          if (fqbReady() && lastState) {
+            await window.__fqb.updateRoom(activeRoomCode, { status: 'podium' });
+          } else {
+            showPodium(getAllTeamsMap());
+          }
+        }
+      );
+    }
+
+    async function playAgainSameTeams() {
+      generateAllRounds();
+      pickRandomFinalQuestion();
+      currentRound = 1;
+      boardData = roundBoards[1];
+      usedTiles = new Set();
+      hideModal('podiumOverlay');
+
+      const resetTeams = {};
+      teams.forEach((t) => {
+        resetTeams[t.id] = { ...t, score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0 };
+      });
+      const tList = Object.values(resetTeams);
+      const starter = tList.length > 0 ? tList[Math.floor(Math.random() * tList.length)] : null;
+
+      if (fqbReady() && lastState) {
+        await window.__fqb.updateRoom(activeRoomCode, {
+          status: 'picking',
+          round: 1,
+          roundBoards,
+          board: roundBoards[1],
+          usedTiles: [],
+          teams: resetTeams,
+          activeTeamId: starter ? starter.id : null,
+          activeTile: null,
+          buzzerWinner: null,
+          wrongBuzzTeams: [],
+          finalQuestion,
+          finalAnswerRevealed: false,
+          finalScoredTeams: {}
+        });
+      } else {
+        teams = tList;
+        renderBoard();
+        renderScoreboard();
+      }
+      showToast('New game dealt — good luck!');
+    }
+
+    function showFloatingScore(text, color) {
+      const el = document.createElement('div');
+      el.className = 'floating-score';
+      el.textContent = text;
+      el.style.color = color;
+      el.style.left = '50%';
+      el.style.top = '45%';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    function spawnConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#fbbf24', '#14b8a6', '#f43f5e', '#8b5cf6', '#38bdf8', '#4ade80'];
+      const pieces = Array.from({ length: 90 }, () => ({
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        vx: (Math.random() - 0.5) * 18,
+        vy: (Math.random() - 0.72) * 18,
+        size: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 60 + Math.random() * 35
+      }));
+
+      let frame = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        pieces.forEach((p) => {
+          if (p.life <= 0) return;
+          alive = true;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.38;
+          p.life -= 1;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        });
+        frame++;
+        if (alive && frame < 110) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
+    }
+
+    // =========================================================================
+    // CUSTOM QUESTIONS EDITOR
+    // =========================================================================
+    function getCustomQuestions() {
+      try {
+        return JSON.parse(localStorage.getItem('fqb_custom_qs') || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderCustomQuestionsList() {
+      const list = getCustomQuestions();
+      const countEl = document.getElementById('customQCount');
+      const container = document.getElementById('customQList');
+      if (countEl) countEl.textContent = list.length;
+      if (!container) return;
+
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-xs italic text-indigo-400 py-3 text-center border border-dashed border-indigo-700/60 rounded-xl">No custom questions yet — add your first one above!</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => `
+        <div class="rounded-xl bg-[#080b1f] border border-indigo-700/60 p-3 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold uppercase text-teal-300">${escapeHtml(item.cat)} • ${item.pts} pts</div>
+            <div class="text-sm font-bold text-white break-words">${escapeHtml(item.q)}</div>
+            <div class="text-xs text-amber-300 font-semibold">Answer: ${escapeHtml(item.a)}</div>
+          </div>
+          <button onclick="deleteCustomQuestion(${idx})" title="Delete question" class="text-indigo-400 hover:text-rose-400 p-1 shrink-0 transition">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>`).join('');
+    }
+
+    function openManageQuestions() {
+      document.getElementById('customQError').classList.add('hidden');
+      renderCustomQuestionsList();
+      showModal('manageQuestionsModal');
+    }
+
+    function closeManageQuestions() {
+      hideModal('manageQuestionsModal');
+    }
+
+    function saveCustomQuestion() {
+      const cat = document.getElementById('customCatInput').value;
+      const pts = Number(document.getElementById('customPtsInput').value);
+      const q = document.getElementById('customQInput').value.trim();
+      const a = document.getElementById('customAInput').value.trim();
+      const errEl = document.getElementById('customQError');
+
+      if (!q || !a) {
+        errEl.textContent = 'Please fill in both the question and the answer.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      try {
+        const list = getCustomQuestions();
+        list.push({ cat, pts, q, a });
+        localStorage.setItem('fqb_custom_qs', JSON.stringify(list));
+      } catch (e) {}
+
+      document.getElementById('customQInput').value = '';
+      document.getElementById('customAInput').value = '';
+      renderCustomQuestionsList();
+      shuffleBoardQuestions();
+      showToast('Custom question saved & added!');
+    }
+
+    function deleteCustomQuestion(idx) {
+      try {
+        const list = getCustomQuestions();
+        list.splice(idx, 1);
+        localStorage.setItem('fqb_custom_qs', JSON.stringify(list));
+      } catch (e) {}
+      renderCustomQuestionsList();
+      showToast('Custom question deleted', '#fb7185');
+    }
+
+    // =========================================================================
+    // HEADER META & INITIALIZATION HELPERS
+    // =========================================================================
+    function loadHeaderMeta() {
+      try {
+        const title = localStorage.getItem('fqb_title');
+        const subtitle = localStorage.getItem('fqb_subtitle');
+        if (title) document.getElementById('appTitle').textContent = title;
+        if (subtitle) document.getElementById('appSubtitle').textContent = subtitle;
+      } catch (e) {}
+    }
+
+    function saveHeaderMeta() {
+      try {
+        const title = document.getElementById('appTitle').textContent.trim() || 'FAMILY QUIZ BOWL';
+        const subtitle = document.getElementById('appSubtitle').textContent.trim() || 'Elementary Edition';
+        document.getElementById('appTitle').textContent = title;
+        document.getElementById('appSubtitle').textContent = subtitle;
+        localStorage.setItem('fqb_title', title);
+        localStorage.setItem('fqb_subtitle', subtitle);
+      } catch (e) {}
+    }
+
+    function handleHeaderKeydown(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        event.target.blur();
+      }
+    }
+
+    function renderJoinPickers() {
+      const ep = document.getElementById('emojiPicker');
+      const cp = document.getElementById('colorPicker');
+      if (ep) {
+        ep.innerHTML = TEAM_EMOJIS.map((e) => `<button type="button" onclick="selectTeamEmoji('${e}')" class="w-9 h-9 rounded-lg text-xl transition ${e === selectedTeamEmoji ? 'bg-indigo-600 border-2 border-teal-400 scale-105' : 'bg-[#12183d] opacity-60 hover:opacity-100'}">${e}</button>`).join('');
+      }
+      if (cp) {
+        cp.innerHTML = TEAM_COLORS.map((c) => `<button type="button" onclick="selectTeamColor('${c}')" class="w-8 h-8 rounded-full border-2 transition ${c === selectedTeamColor ? 'border-white scale-110' : 'border-transparent opacity-60 hover:opacity-100'}" style="background-color:${c}"></button>`).join('');
+      }
+    }
+
+    function selectTeamEmoji(e) { selectedTeamEmoji = e; renderJoinPickers(); }
+    function selectTeamColor(c) { selectedTeamColor = c; renderJoinPickers(); }
+
+    // =========================================================================
+    // BOARD GENERATION & RENDERING (Distinct boards for R1 and R2)
+    // =========================================================================
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function buildPoolWithCustom() {
+      const customQs = getCustomQuestions();
+      const pool = JSON.parse(JSON.stringify(QUESTION_BANK));
+      customQs.forEach((q) => {
+        if (!pool[q.cat]) pool[q.cat] = { 100: [], 200: [], 300: [], 400: [], 500: [] };
+        if (pool[q.cat][q.pts]) {
+          // Push custom questions twice so they have a great chance of appearing
+          pool[q.cat][q.pts].unshift({ q: q.q, a: q.a });
+        }
+      });
+      return pool;
+    }
+
+    function generateBoard(avoidQuestions = new Set()) {
+      const pool = buildPoolWithCustom();
+      let categories = Object.keys(pool);
+      shuffleArray(categories);
+      categories = categories.slice(0, 5);
+
+      const result = [];
+      for (const c of categories) {
+        const col = { category: c, items: [] };
+        for (const pts of [100, 200, 300, 400, 500]) {
+          const qs = pool[c][pts] || [{ q: 'Missing Question', a: 'N/A' }];
+          const fresh = qs.filter((item) => !avoidQuestions.has(item.q));
+          const choices = fresh.length > 0 ? fresh : qs;
+          const picked = choices[Math.floor(Math.random() * choices.length)];
+          col.items.push({ basePts: pts, q: picked.q, a: picked.a });
+        }
+        result.push(col);
+      }
+      return result;
+    }
+
+    function generateAllRounds() {
+      const r1 = generateBoard();
+      const usedInR1 = new Set();
+      r1.forEach((col) => col.items.forEach((item) => usedInR1.add(item.q)));
+      const r2 = generateBoard(usedInR1);
+      roundBoards = { 1: r1, 2: r2 };
+      boardData = roundBoards[currentRound] || r1;
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('quizBoard');
+      if (!boardEl || !boardData || boardData.length < 5) return;
+      const multiplier = currentRound === 2 ? 2 : 1;
+      let html = '';
+
+      for (let catIdx = 0; catIdx < 5; catIdx++) {
+        html += `<div class="rounded-2xl bg-gradient-to-b from-[#1d2b6b] to-[#111942] border-2 border-teal-400/50 font-display font-bold text-xs sm:text-base lg:text-lg text-teal-200 text-center uppercase leading-tight flex items-center justify-center py-3 sm:py-4 px-1.5 shadow-lg break-words">${escapeHtml(boardData[catIdx].category)}</div>`;
+      }
+
+      for (let qIdx = 0; qIdx < 5; qIdx++) {
+        for (let catIdx = 0; catIdx < 5; catIdx++) {
+          const item = boardData[catIdx].items[qIdx];
+          const pts = item.basePts * multiplier;
+          const tileKey = `${currentRound}-${catIdx}-${qIdx}`;
+          const isUsed = usedTiles.has(tileKey);
+
+          html += `
+            <button onclick="selectTileWithCountdown(${catIdx}, ${qIdx})" ${isUsed ? 'disabled' : ''} class="tile-btn rounded-2xl py-6 sm:py-9 lg:py-12 flex items-center justify-center font-display font-bold text-2xl sm:text-4xl lg:text-5xl ${isUsed ? 'text-slate-600' : 'text-amber-400 text-glow-gold'}">
+              ${isUsed ? '<i class="fa-solid fa-check text-2xl sm:text-3xl opacity-35"></i>' : pts}
+            </button>`;
+        }
+      }
+      boardEl.innerHTML = html;
+    }
+
+    async function shuffleBoardQuestions() {
+      const otherRound = currentRound === 1 ? 2 : 1;
+      const avoid = new Set();
+      (roundBoards[otherRound] || []).forEach((col) => col.items.forEach((it) => avoid.add(it.q)));
+      const newBoard = generateBoard(avoid);
+      roundBoards[currentRound] = newBoard;
+      boardData = newBoard;
+
+      // Clear used tiles only for the shuffled round
+      const keepUsed = Array.from(usedTiles).filter((k) => !k.startsWith(`${currentRound}-`));
+      usedTiles = new Set(keepUsed);
+      renderBoard();
+
+      if (fqbReady() && lastState) {
+        await window.__fqb.updateRoom(activeRoomCode, {
+          roundBoards,
+          board: newBoard,
+          usedTiles: keepUsed
+        });
+      }
+      showToast(`Round ${currentRound} shuffled!`);
+    }
+
+    async function switchRound(r) {
+      if (r === 'final') {
+        stopTimer();
+        if (fqbReady() && lastState) {
+          await window.__fqb.updateRoom(activeRoomCode, {
+            status: 'final',
+            finalQuestion,
+            finalAnswerRevealed: false,
+            finalScoredTeams: {}
+          });
+        } else {
+          renderFinalRoundUI(null);
+        }
+        return;
+      }
+
+      stopFinalTimer();
+      hideModal('finalRoundModal');
+      currentRound = r;
+      if (!roundBoards[r] || roundBoards[r].length < 5) {
+        roundBoards[r] = generateBoard();
+      }
+      boardData = roundBoards[r];
+      renderBoard();
+      updateRoundButtonsUI();
+
+      if (fqbReady() && lastState) {
+        await window.__fqb.updateRoom(activeRoomCode, {
+          status: 'picking',
+          round: r,
+          board: roundBoards[r],
+          roundBoards
+        });
+      }
+      showToast(r === 2 ? 'Round 2 — Double Points!' : 'Round 1');
+    }
+
+    // =========================================================================
+    // KEYBOARD SHORTCUTS (TV Host Quality of Life)
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target?.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+
+      const qOpen = !document.getElementById('questionModal').classList.contains('hidden');
+      const mOpen = !document.getElementById('manageQuestionsModal').classList.contains('hidden');
+      const cOpen = !document.getElementById('confirmModal').classList.contains('hidden');
+
+      if (e.key === 'Escape') {
+        if (cOpen) closeConfirmModal(false);
+        else if (mOpen) closeManageQuestions();
+        else if (qOpen && isHost) closeQuestionModal(false);
+      } else if (qOpen && isHost && e.code === 'Space') {
+        e.preventDefault();
+        toggleTimer();
+      } else if (qOpen && isHost && (e.key === 'r' || e.key === 'R')) {
+        toggleAnswerReveal();
+      }
+    });
+
+    // Resize confetti canvas cleanly
+    window.addEventListener('resize', () => {
+      const canvas = document.getElementById('confettiCanvas');
+      if (canvas) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+    });
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.onload = function () {
+      loadHeaderMeta();
+      renderJoinPickers();
+      generateAllRounds();
+      pickRandomFinalQuestion();
+
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = params.get('code');
+      if (urlCode) {
+        const input = document.getElementById('joinCodeInput');
+        if (input) input.value = urlCode.toUpperCase().slice(0, 6);
+        const nameInput = document.getElementById('joinTeamNameInput');
+        if (nameInput) nameInput.focus();
+      }
+    };
+  </script>
+</body>
+</html>
