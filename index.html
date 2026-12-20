@@ -740,10 +740,21 @@
   </div>
 
   <!-- Firebase Optional Multiplayer Sync -->
-  <script type="module">
-   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-   import { getFirestore } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-   import { getAuth } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+ <script type="module">
+    // 1. All imports MUST be at the very top and use gstatic links
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, updateDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    // 2. Your specific Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyC9uTNgW9NjmcuTxEBQ20AJmmZ9sZ7b6OY",
+      authDomain: "family-quiz-bowl-43f89.firebaseapp.com",
+      projectId: "family-quiz-bowl-43f89",
+      storageBucket: "family-quiz-bowl-43f89.firebasestorage.app",
+      messagingSenderId: "18717341238",
+      appId: "1:18717341238:web:6066ef8216d7a1de738a97"
+    };
 
     let activeAppId = typeof __app_id !== 'undefined' ? __app_id : 'family-quiz-bowl-app';
     let db = null;
@@ -761,7 +772,7 @@
     const myLocalUid = window.__fqbLocalUid || crypto.randomUUID();
     window.__fqbLocalUid = myLocalUid;
 
-    // Support dot-notation patches (e.g. "teams.abc123") cleanly in local sync
+    // Support dot-notation patches cleanly in local sync
     function applyDotPatch(target, patch) {
       const next = structuredClone ? structuredClone(target || {}) : JSON.parse(JSON.stringify(target || {}));
       for (const [key, val] of Object.entries(patch || {})) {
@@ -831,25 +842,8 @@
     async function initFirebase() {
       const statusEl = document.getElementById('connectionStatusText');
       try {
-        const params = new URLSearchParams(window.location.search);
-        let fbConfigRaw = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
-
-        if (!fbConfigRaw && params.has('fbc')) {
-          const fbcParam = params.get('fbc').replace(/ /g, '+');
-          fbConfigRaw = atob(fbcParam);
-          if (params.has('aid')) activeAppId = params.get('aid');
-        }
-
-       const firebaseConfig = {
-        apiKey: "AIzaSyDIWUnv8If0Omx_gqfPgJrRL-wHyVvuMzk",
-        authDomain: "family-quiz-bowl.firebaseapp.com",
-        projectId: "family-quiz-bowl",
-       storageBucket: "family-quiz-bowl.firebasestorage.app",
-       messagingSenderId: "72774617423",
-       appId: "1:72774617423:web:6130fd40d63c05a1245d3a"
-       };
-
-      const app = initializeApp(firebaseConfig);
+        // 3. Initialize using the config we defined at the top
+        const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
         auth = getAuth(app);
 
@@ -866,7 +860,7 @@
 
         currentUser = auth.currentUser;
         firebaseReady = true;
-        statusEl.innerHTML = `<i class="fa-solid fa-wifi text-teal-400"></i> Live Multiplayer Connected!`;
+        if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-wifi text-teal-400"></i> Live Multiplayer Connected!`;
 
         window.__fqb = {
           mode: 'firebase',
@@ -891,7 +885,7 @@
         };
       } catch (err) {
         console.warn('Firebase offline, running in local sync mode:', err);
-        statusEl.innerHTML = `<i class="fa-solid fa-network-wired text-amber-400"></i> Local Sync Ready (Offline Mode)`;
+        if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-network-wired text-amber-400"></i> Local Sync Ready (Offline Mode)`;
         setupLocalSync();
       }
     }
