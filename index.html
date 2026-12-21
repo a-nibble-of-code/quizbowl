@@ -740,13 +740,11 @@
   </div>
 
   <!-- Firebase Optional Multiplayer Sync -->
- <script type="module">
-    // 1. All imports MUST be at the very top and use gstatic links
+<script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, doc, setDoc, updateDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { initializeFirestore, doc, setDoc, updateDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-    // 2. Your specific Firebase configuration
     const firebaseConfig = {
       apiKey: "AIzaSyC9uTNgW9NjmcuTxEBQ20AJmmZ9sZ7b6OY",
       authDomain: "family-quiz-bowl-43f89.firebaseapp.com",
@@ -772,7 +770,7 @@
     const myLocalUid = window.__fqbLocalUid || crypto.randomUUID();
     window.__fqbLocalUid = myLocalUid;
 
-    // Support dot-notation patches cleanly in local sync
+    // Support dot-notation patches (e.g. "teams.abc123") cleanly in local sync
     function applyDotPatch(target, patch) {
       const next = structuredClone ? structuredClone(target || {}) : JSON.parse(JSON.stringify(target || {}));
       for (const [key, val] of Object.entries(patch || {})) {
@@ -842,9 +840,10 @@
     async function initFirebase() {
       const statusEl = document.getElementById('connectionStatusText');
       try {
-        // 3. Initialize using the config we defined at the top
         const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
+        db = initializeFirestore(app, {
+          experimentalForceLongPolling: true
+        });
         auth = getAuth(app);
 
         try {
@@ -860,7 +859,6 @@
 
         currentUser = auth.currentUser;
         firebaseReady = true;
-        if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-wifi text-teal-400"></i> Live Multiplayer Connected!`;
 
         window.__fqb = {
           mode: 'firebase',
@@ -883,6 +881,8 @@
             return onSnapshot(doc(db, 'artifacts', activeAppId, 'public', 'data', 'quiz_rooms', roomCode), onData, onErr);
           }
         };
+
+        if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-wifi text-teal-400"></i> Live Multiplayer Connected!`;
       } catch (err) {
         console.warn('Firebase offline, running in local sync mode:', err);
         if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-network-wired text-amber-400"></i> Local Sync Ready (Offline Mode)`;
