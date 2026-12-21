@@ -2023,30 +2023,38 @@
       showToast(`Join link copied for ${activeRoomCode}!`);
     }
 
-    async function joinGameAsTeam() {
-      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-      const name = document.getElementById('joinTeamNameInput').value.trim();
+   async function joinGameAsTeam() {
+      const code = (document.getElementById('joinCodeInput')?.value || '').trim().toUpperCase();
+      const name = (document.getElementById('joinTeamNameInput')?.value || '').trim();
       const errEl = document.getElementById('joinErrorMsg');
+
+      const showJoinError = (msg) => {
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.classList.remove('hidden');
+        } else {
+          alert(msg);
+        }
+      };
+
       if (!code || code.length < 4) {
-        errEl.textContent = 'Please enter a valid 6-character room code.';
-        errEl.classList.remove('hidden'); return;
+        showJoinError('Please enter a valid 6-character room code.');
+        return;
       }
       if (!name) {
-        errEl.textContent = 'Please enter your team name.';
-        errEl.classList.remove('hidden'); return;
+        showJoinError('Please enter your team name.');
+        return;
       }
-      errEl.classList.add('hidden');
+      if (errEl) errEl.classList.add('hidden');
 
       if (!fqbReady()) {
-        errEl.textContent = 'Connecting — please wait one second and tap Join again.';
-        errEl.classList.remove('hidden');
+        showJoinError('Connecting — please wait one second and tap Join again.');
         return;
       }
 
       const roomDoc = await window.__fqb.getRoom(code);
       if (!roomDoc.exists()) {
-        errEl.textContent = 'Room not found! Double-check the TV code and make sure the host opened a lobby.';
-        errEl.classList.remove('hidden');
+        showJoinError('Room not found! Double-check the TV code and make sure the host opened a lobby.');
         return;
       }
 
@@ -2055,27 +2063,44 @@
       isHost = false;
       myPlayerTeamId = (window.__fqb.getUid() || 'p') + '-' + Date.now();
 
-      document.getElementById('playerTeamName').textContent = name;
-      document.getElementById('playerEmojiBadge').textContent = selectedTeamEmoji;
-      document.getElementById('playerRoomCode').textContent = code;
-      document.getElementById('playerIdentityCard').style.borderLeftColor = selectedTeamColor;
-
-      document.getElementById('launcherScreen').classList.add('hidden');
-      const pv = document.getElementById('playerView');
-      pv.classList.remove('hidden');
-      pv.classList.add('flex');
-
       const myTeam = {
         id: myPlayerTeamId, name, emoji: selectedTeamEmoji, color: selectedTeamColor,
         score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0, isLocal: false
       };
-      await window.__fqb.updateRoom(code, { [`teams.${myPlayerTeamId}`]: myTeam });
+
+      try {
+        await window.__fqb.updateRoom(code, { [`teams.${myPlayerTeamId}`]: myTeam });
+      } catch (err) {
+        console.error('Failed to save team to Firestore:', err);
+        showJoinError('Could not join room. Check your connection and try again.');
+        return;
+      }
+
+      const teamNameEl = document.getElementById('playerTeamName');
+      const emojiEl = document.getElementById('playerEmojiBadge');
+      const roomCodeEl = document.getElementById('playerRoomCode');
+      const identityCardEl = document.getElementById('playerIdentityCard');
+      const launcherEl = document.getElementById('launcherScreen');
+      const pv = document.getElementById('playerView');
+
+      if (teamNameEl) teamNameEl.textContent = name;
+      if (emojiEl) emojiEl.textContent = selectedTeamEmoji;
+      if (roomCodeEl) roomCodeEl.textContent = code;
+      if (identityCardEl) identityCardEl.style.borderLeftColor = selectedTeamColor;
+
+      if (pv) {
+        if (launcherEl) launcherEl.classList.add('hidden');
+        pv.classList.remove('hidden');
+        pv.classList.add('flex');
+      } else {
+        console.error('Missing element with id="playerView" in HTML');
+        showJoinError('Joined room, but playerView is missing in your HTML.');
+      }
 
       unsubscribeRoom = window.__fqb.watchRoom(code, (snap) => {
         if (snap.exists()) handleStateUpdate(snap.data());
       }, (err) => console.error(err));
     }
-
     // =========================================================================
     // MODAL & HOST SCORING CONTROLS
     // =========================================================================
